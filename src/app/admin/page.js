@@ -83,7 +83,9 @@ export default function AdminPage() {
   useEffect(() => {
     if (!pw) return undefined;
     load();
-    const t = setInterval(load, 3000);
+    const t = setInterval(() => {
+      if (!document.hidden) load();
+    }, 5000);
     return () => clearInterval(t);
   }, [pw, load, selected]);
 
