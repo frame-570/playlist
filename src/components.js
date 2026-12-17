@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 
 // ===================== StarBackground =====================
-// พื้นหลังมืดสนิท + ดวงดาวเหลืองมินิมอล ~20 ดวง (ตำแหน่งคงที่จาก seed → ไม่เกิด hydration mismatch)
+// พื้นหลังมืดสนิท + ดวงดาวโทนฟ้าเย็นแบบนิ่ง (ไม่กระพริบ) ~20 ดวง (ตำแหน่งคงที่จาก seed → ไม่เกิด hydration mismatch)
 
 function mulberry32(seed) {
   let a = seed;
@@ -31,9 +31,6 @@ const STARS = (() => {
       left: ((c + 0.15 + rand() * 0.7) / cols) * 100,
       top: ((r + 0.15 + rand() * 0.7) / rows) * 100,
       size: 5 + Math.round(rand() * 9), // 5-14px
-      twinkle: rand() > 0.45,
-      dur: 3 + rand() * 4,
-      delay: rand() * 4,
       opacity: 0.35 + rand() * 0.55,
       round: rand() > 0.6,
     });
@@ -50,33 +47,29 @@ export function StarBackground() {
         s.round ? (
           <span
             key={i}
-            className={`absolute rounded-full bg-gold ${s.twinkle ? 'star-twinkle' : ''}`}
+            className="absolute rounded-full bg-gold"
             style={{
               left: `${s.left}%`,
               top: `${s.top}%`,
               width: Math.max(2, s.size / 3),
               height: Math.max(2, s.size / 3),
               opacity: s.opacity,
-              '--dur': `${s.dur}s`,
-              '--delay': `${s.delay}s`,
             }}
           />
         ) : (
           <svg
             key={i}
             viewBox="0 0 24 24"
-            className={`absolute ${s.twinkle ? 'star-twinkle' : ''}`}
+            className="absolute"
             style={{
               left: `${s.left}%`,
               top: `${s.top}%`,
               width: s.size,
               height: s.size,
               opacity: s.opacity,
-              '--dur': `${s.dur}s`,
-              '--delay': `${s.delay}s`,
             }}
           >
-            <path d={STAR_PATH} fill={i % 3 === 0 ? '#EAB308' : '#FACC15'} />
+            <path d={STAR_PATH} fill={i % 3 === 0 ? '#7DD3FC' : '#38BDF8'} />
           </svg>
         )
       )}
@@ -295,4 +288,3 @@ export const YouTubePlayer = forwardRef(function YouTubePlayer(
 
   return <div ref={hostRef} className="absolute inset-0 h-full w-full [&>iframe]:h-full [&>iframe]:w-full" />;
 });
-
