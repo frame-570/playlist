@@ -155,9 +155,9 @@ export default function RoomPage() {
   const isPlaying = room.is_playing;
 
   return (
-    <main className="mx-auto grid min-h-page max-w-[2200px] gap-4 p-3 sm:p-5 lg:h-page lg:grid-cols-[7fr_3fr] lg:overflow-hidden">
+    <main className="mx-auto grid min-h-page max-w-[2200px] gap-4 p-3 sm:p-5 lg:h-page lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)] lg:overflow-hidden">
       {/* ---------- ซ้าย: เครื่องเล่น ---------- */}
-      <section className="flex min-h-0 flex-col gap-4">
+      <section className="flex min-h-0 min-w-0 flex-col gap-4">
         <header className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Logo size="sm" />
@@ -248,16 +248,16 @@ export default function RoomPage() {
       </section>
 
       {/* ---------- ขวา: QR + คิว ---------- */}
-      <aside className="flex min-h-0 flex-col gap-4">
-        <div className="card flex shrink-0 flex-col items-center p-4 text-center lg:p-5">
-          <div className="w-full max-w-[300px] rounded-2xl bg-white p-3 lg:max-w-[min(100%,36vh)]">
+      <aside className="flex min-h-0 min-w-0 flex-col gap-4">
+        <div className="card flex shrink-0 flex-col items-center p-3 text-center lg:p-4">
+          <div className="w-full max-w-[260px] rounded-xl bg-white p-2 lg:max-w-[min(100%,40vh)]">
             {origin ? (
               <QRCodeSVG value={requestUrl} size={256} level="M" bgColor="#FFFFFF" fgColor="#000000" style={{ width: '100%', height: 'auto' }} />
             ) : (
               <div className="aspect-square w-full" />
             )}
           </div>
-          <p className="mt-4 text-lg font-semibold text-white lg:text-xl">สแกนเพื่อเพิ่มเพลงเข้าคิว</p>
+          <p className="mt-3 text-base font-semibold text-white lg:text-lg">สแกนเพื่อเพิ่มเพลงเข้าคิว</p>
           <p className="mt-1 text-sm text-mute">
             หรือเข้าที่ <span className="text-gold">/list</span> แล้วใส่รหัสห้อง
           </p>
