@@ -127,13 +127,13 @@ export default function AdminPage() {
   const room = rooms.find((r) => r.code === selected) || null;
 
   return (
-    <main className="mx-auto w-full max-w-5xl space-y-5 px-4 py-5">
-      <header className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
+    <main className="mx-auto w-full min-w-0 max-w-5xl space-y-4 px-3 py-4 sm:space-y-5 sm:px-4 sm:py-5">
+      <header className="flex w-full items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           <Logo size="sm" href="/" />
           <span className="rounded-full border border-gold/50 px-2.5 py-0.5 text-xs text-gold">แอดมิน</span>
         </div>
-        <button onClick={logout} className="btn-ghost">
+        <button onClick={logout} className="btn-ghost ml-auto shrink-0">
           <LogOut className="h-4 w-4" /> ออกจากระบบ
         </button>
       </header>
@@ -144,17 +144,15 @@ export default function AdminPage() {
         </p>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-[320px_1fr]">
-        {/* ซ้าย: สร้างห้อง + รายการห้อง + เปลี่ยนรหัสผ่าน */}
-        <div className="space-y-5">
-          <CreateRoom act={act} onCreated={(c) => setSelected(c)} />
-
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:gap-5 lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start">
+        {/* รายการห้อง (มือถือ: อยู่บนสุด เลือกห้องแล้วเลื่อนลงไปควบคุมได้เลย) */}
+        <div className="min-w-0 lg:col-start-1 lg:row-start-1">
           <section className="card p-4">
             <h2 className="mb-3 font-semibold">ห้องทั้งหมด ({rooms.length})</h2>
             {rooms.length === 0 ? (
               <p className="py-3 text-center text-sm text-mute">ยังไม่มีห้อง</p>
             ) : (
-              <ul className="space-y-2">
+              <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
                 {rooms.map((r) => (
                   <li key={r.id}>
                     <button
@@ -180,6 +178,22 @@ export default function AdminPage() {
               </ul>
             )}
           </section>
+        </div>
+
+        {/* ขวา: ควบคุมห้อง */}
+        <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          {!room ? (
+            <section className="card flex h-full min-h-[160px] items-center justify-center p-8 text-center text-mute">
+              เลือกห้องจากรายการเพื่อควบคุม
+            </section>
+          ) : (
+            <RoomControl key={room.code} room={room} items={items} act={act} onDeleted={() => setSelected('')} />
+          )}
+        </div>
+
+        {/* สร้างห้อง + เปลี่ยนรหัสผ่าน (มือถือ: อยู่ล่างสุด) */}
+        <div className="min-w-0 space-y-4 sm:space-y-5 lg:col-start-1 lg:row-start-2">
+          <CreateRoom act={act} onCreated={(c) => setSelected(c)} />
 
           <ChangePassword
             onChange={async (newPw) => {
@@ -193,17 +207,6 @@ export default function AdminPage() {
               return ok;
             }}
           />
-        </div>
-
-        {/* ขวา: ควบคุมห้อง */}
-        <div>
-          {!room ? (
-            <section className="card flex h-full min-h-[240px] items-center justify-center p-8 text-center text-mute">
-              เลือกห้องทางซ้ายเพื่อควบคุม
-            </section>
-          ) : (
-            <RoomControl key={room.code} room={room} items={items} act={act} onDeleted={() => setSelected('')} />
-          )}
         </div>
       </div>
     </main>
@@ -372,12 +375,12 @@ function RoomControl({ room, items, act, onDeleted }) {
   return (
     <div className="space-y-5">
       <section className="card space-y-4 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-lg font-semibold">{room.name || room.code}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="truncate text-lg font-semibold">{room.name || room.code}</h2>
             <p className="text-sm tracking-widest text-gold">{room.code}</p>
           </div>
-          <div className="flex gap-2">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
             <Link href={`/room/${encodeURIComponent(room.code)}`} target="_blank" className="btn-ghost">
               <ExternalLink className="h-4 w-4" /> เปิดจอใหญ่
             </Link>
@@ -395,17 +398,17 @@ function RoomControl({ room, items, act, onDeleted }) {
           <p className="text-xs uppercase tracking-widest text-gold">
             กำลังเล่น ({Math.min(ci + 1, items.length)}/{items.length})
           </p>
-          <p className="mt-1 truncate font-medium">{current ? current.title : 'ไม่มีเพลงที่กำลังเล่น'}</p>
+          <p className="mt-1 line-clamp-2 break-words font-medium">{current ? current.title : 'ไม่มีเพลงที่กำลังเล่น'}</p>
           {current && <p className="text-xs text-mute">ขอโดย {current.requested_by}</p>}
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <button className="btn-ghost" disabled={ci <= 0} onClick={() => act('admin_step', { ...code, p_delta: -1 })}>
+          <div className="mt-3 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:items-center">
+            <button className="btn-ghost !px-2 sm:!px-4" disabled={ci <= 0} onClick={() => act('admin_step', { ...code, p_delta: -1 })}>
               <SkipBack className="h-4 w-4" /> ก่อนหน้า
             </button>
-            <button className="btn-gold !py-2.5" onClick={() => patch({ is_playing: !room.is_playing })}>
+            <button className="btn-gold !px-3 !py-2.5 sm:!px-5" onClick={() => patch({ is_playing: !room.is_playing })}>
               {room.is_playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
               {room.is_playing ? 'หยุดชั่วคราว' : 'เล่นต่อ'}
             </button>
-            <button className="btn-ghost" disabled={!current} onClick={() => act('admin_step', { ...code, p_delta: 1 })}>
+            <button className="btn-ghost !px-2 sm:!px-4" disabled={!current} onClick={() => act('admin_step', { ...code, p_delta: 1 })}>
               ข้าม <SkipForward className="h-4 w-4" />
             </button>
           </div>
@@ -425,8 +428,8 @@ function RoomControl({ room, items, act, onDeleted }) {
             checked={room.is_active}
             onChange={(v) => patch({ is_active: v })}
           />
-          <div className="flex items-end gap-2">
-            <label className="flex-1 text-sm text-mute">
+          <div className="flex min-w-0 items-end gap-2">
+            <label className="min-w-0 flex-1 text-sm text-mute">
               ชื่อห้อง
               <input value={name} onChange={(e) => setName(e.target.value)} className="input-dark mt-1 !py-2" />
             </label>
@@ -434,8 +437,8 @@ function RoomControl({ room, items, act, onDeleted }) {
               บันทึก
             </button>
           </div>
-          <div className="flex items-end gap-2">
-            <label className="flex-1 text-sm text-mute">
+          <div className="flex min-w-0 items-end gap-2">
+            <label className="min-w-0 flex-1 text-sm text-mute">
               เพลงต่อคน (0 = ไม่จำกัด)
               <input
                 type="number"
@@ -455,7 +458,7 @@ function RoomControl({ room, items, act, onDeleted }) {
 
       {/* คิว */}
       <section className="card p-4">
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold">
             คิวที่รอเล่น <span className="text-sm font-normal text-mute">({queue.length})</span>
           </h3>
@@ -509,18 +512,18 @@ function QueueRow({ n, item, onUp, onDown, onRemove, canUp, canDown, dim, playin
   return (
     <li
       className={cn(
-        'flex items-center gap-3 rounded-xl border p-2',
+        'flex items-center gap-2 rounded-xl border p-2 sm:gap-3',
         playing ? 'border-gold/60 bg-gold/5' : 'border-line bg-ink/60',
         dim && 'opacity-60'
       )}
     >
-      <span className="w-7 shrink-0 text-center font-semibold text-gold">{n}</span>
+      <span className="w-6 shrink-0 text-center font-semibold text-gold sm:w-7">{n}</span>
       {item.thumbnail ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={item.thumbnail} alt="" className="h-10 w-[72px] shrink-0 rounded-md object-cover" />
+        <img src={item.thumbnail} alt="" className="hidden h-10 w-[72px] shrink-0 rounded-md object-cover min-[430px]:block" />
       ) : null}
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{item.title}</p>
+        <p className="line-clamp-2 break-words text-sm font-medium leading-snug">{item.title}</p>
         <p className="truncate text-xs text-mute">ขอโดย {item.requested_by}</p>
       </div>
       <div className="flex shrink-0 gap-1">
