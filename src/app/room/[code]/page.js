@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { QRCodeSVG } from 'qrcode.react';
-import { Loader2, Maximize, Music2, Pause, Play, Users } from 'lucide-react';
+import { Loader2, Maximize, Music2, Pause, Play, SkipForward, Users } from 'lucide-react';
 import { Logo, ProgressBar, YouTubePlayer } from '@/components';
 import { fmtTime, normalizeCode, supabase, useRoom } from '@/lib';
 
@@ -22,6 +22,7 @@ export default function RoomPage() {
   const [prog, setProg] = useState({ time: 0, duration: 0 });
   const [needTap, setNeedTap] = useState(false);
   const [origin, setOrigin] = useState('');
+  const [skipping, setSkipping] = useState(false);
 
   useEffect(() => {
     setOrigin(window.location.origin);
@@ -68,6 +69,16 @@ export default function RoomPage() {
     lastSent.current = 0;
   }, [current?.id]);
 
+  async function skipNext() {
+    if (skipping || !latest.current.current) return;
+    setSkipping(true);
+    try {
+      await advance();
+    } finally {
+      setTimeout(() => setSkipping(false), 600);
+    }
+  }
+
   function fullscreen() {
     try {
       if (document.fullscreenElement) document.exitFullscreen();
@@ -111,9 +122,21 @@ export default function RoomPage() {
             <span className="text-mute">/</span>
             <h1 className="truncate text-base font-medium sm:text-lg">{room.name || room.code}</h1>
           </div>
-          <button onClick={fullscreen} className="btn-ghost !px-3 !py-2" aria-label="เต็มจอ" title="เต็มจอ">
-            <Maximize className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={skipNext}
+              disabled={!current || skipping}
+              className="btn-ghost !px-3 !py-2"
+              aria-label="เพลงถัดไป"
+              title="เพลงถัดไป"
+            >
+              <SkipForward className="h-4 w-4" />
+              <span className="hidden sm:inline">เพลงถัดไป</span>
+            </button>
+            <button onClick={fullscreen} className="btn-ghost !px-3 !py-2" aria-label="เต็มจอ" title="เต็มจอ">
+              <Maximize className="h-4 w-4" />
+            </button>
+          </div>
         </header>
 
         <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-line bg-black">
