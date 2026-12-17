@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Check, Loader2, LogIn, Music2, Search, Send, Star, X } from 'lucide-react';
+import { Check, Loader2, LogIn, Music2, RefreshCw, Search, Send, Star, Trash2, X } from 'lucide-react';
 import { Logo, ProgressBar } from '@/components';
 import {
   cn,
@@ -24,13 +24,15 @@ const ERROR_TEXT = {
   DUPLICATE: 'เพลงนี้อยู่ในคิวแล้ว',
   LIMIT_REACHED: 'คุณขอเพลงครบจำนวนที่กำหนดแล้ว รอให้เพลงของคุณเล่นก่อนนะ',
   INVALID_SONG: 'ข้อมูลเพลงไม่ถูกต้อง',
+  NOT_ALLOWED: 'แก้ไขได้เฉพาะเพลงของคุณที่ยังไม่ได้เล่นเท่านั้น',
+  ALREADY_PLAYED: 'เพลงนี้เล่นไปแล้วหรือกำลังเล่นอยู่ แก้ไขไม่ได้แล้ว',
 };
 
 function translateError(message = '') {
   for (const key of Object.keys(ERROR_TEXT)) {
     if (message.includes(key)) return ERROR_TEXT[key];
   }
-  return 'เพิ่มเพลงไม่สำเร็จ ลองใหม่อีกครั้ง';
+  return 'ทำรายการไม่สำเร็จ ลองใหม่อีกครั้ง (ถ้าเพิ่งเพิ่มระบบแก้เพลง ให้ตรวจว่ารันไฟล์ history.sql แล้ว)';
 }
 
 export default function ListPage() {
@@ -125,6 +127,8 @@ function RoomView({ code }) {
   const [searchError, setSearchError] = useState('');
   const [selected, setSelected] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [replacing, setReplacing] = useState(null); // เพลงของเราที่กำลังจะเปลี่ยน
+  const searchRef = useRef(null);
   const [toast, setToast] = useState(null); // {type:'ok'|'err', text}
   const [now, setNow] = useState(Date.now());
   const cache = useRef(new Map());
@@ -190,6 +194,36 @@ function RoomView({ code }) {
 
   async function submit() {
     if (!selected || !room) return;
+    const song = {
+      p_youtube_id: selected.youtube_id,
+      p_title: selected.title,
+      p_thumbnail: selected.thumbnail || '',
+      p_duration: selected.duration || '',
+    };
+
+    // ----- โหมดเปลี่ยนเพลง (เฉพาะเพลงของตัวเองที่ยังไม่ได้เล่น) -----
+    if (replacing) {
+      setSubmitting(true);
+      const { error } = await supabase.rpc('replace_my_song', {
+        p_room_code: code,
+        p_id: String(replacing.id),
+        p_device_id: deviceId,
+        ...song,
+      });
+      setSubmitting(false);
+      if (error) {
+        setToast({ type: 'err', text: translateError(error.message) });
+        return;
+      }
+      setToast({ type: 'ok', text: 'เปลี่ยนเพลงแล้ว 🎶' });
+      setReplacing(null);
+      setSelected(null);
+      setQuery('');
+      setResults([]);
+      refresh();
+      return;
+    }
+
     const trimmed = name.trim();
     if (!trimmed) {
       setToast({ type: 'err', text: 'กรุณากรอกชื่อผู้ขอเพลง' });
@@ -199,10 +233,7 @@ function RoomView({ code }) {
     saveName(trimmed);
     const { error } = await supabase.rpc('add_song', {
       p_room_code: code,
-      p_youtube_id: selected.youtube_id,
-      p_title: selected.title,
-      p_thumbnail: selected.thumbnail || '',
-      p_duration: selected.duration || '',
+      ...song,
       p_requested_by: trimmed,
       p_device_id: deviceId,
     });
@@ -216,6 +247,36 @@ function RoomView({ code }) {
     setQuery('');
     setResults([]);
     refresh();
+  }
+
+  // ลบเพลงของตัวเองออกจากคิว (ถังขยะ)
+  async function removeMine(it) {
+    if (!window.confirm(`ลบเพลง "${it.title}" ออกจากคิว?`)) return;
+    const { error } = await supabase.rpc('remove_my_song', {
+      p_room_code: code,
+      p_id: String(it.id),
+      p_device_id: deviceId,
+    });
+    if (error) {
+      setToast({ type: 'err', text: translateError(error.message) });
+      refresh();
+      return;
+    }
+    if (replacing && replacing.id === it.id) {
+      setReplacing(null);
+      setSelected(null);
+    }
+    setToast({ type: 'ok', text: 'ลบเพลงออกจากคิวแล้ว' });
+    refresh();
+  }
+
+  // เริ่มเปลี่ยนเพลง → เลื่อนไปที่ช่องค้นหา
+  function startReplace(it) {
+    setReplacing(it);
+    setSelected(null);
+    setQuery('');
+    setResults([]);
+    setTimeout(() => searchRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   }
 
   const ci = room ? room.current_index : 0;
@@ -236,6 +297,14 @@ function RoomView({ code }) {
         : 0,
     [items, ci, deviceId]
   );
+
+  // ถ้าเพลงที่กำลังจะเปลี่ยนเล่นไปแล้ว/ถูกลบ → ยกเลิกโหมดเปลี่ยนเพลง
+  useEffect(() => {
+    if (replacing && !waiting.some((w) => w.id === replacing.id)) {
+      setReplacing(null);
+      setSelected(null);
+    }
+  }, [waiting, replacing]);
 
   // เวลาเล่นปัจจุบัน (ประมาณจาก broadcast ของจอใหญ่)
   let curTime = 0;
@@ -313,8 +382,28 @@ function RoomView({ code }) {
       </section>
 
       {/* ขอเพลง */}
-      <section className="card space-y-3 p-4">
-        <h2 className="font-semibold">ขอเพลง</h2>
+      <section ref={searchRef} className="card scroll-mt-4 space-y-3 p-4">
+        <h2 className="font-semibold">{replacing ? 'เปลี่ยนเพลง' : 'ขอเพลง'}</h2>
+
+        {replacing && (
+          <div className="flex items-start gap-2 rounded-xl border border-gold/60 bg-gold/10 px-3 py-2 text-sm">
+            <RefreshCw className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
+            <span className="min-w-0 flex-1">
+              <span className="text-mute">เปลี่ยนจาก: </span>
+              <span className="break-words text-white">{replacing.title}</span>
+              <span className="block text-xs text-mute">ค้นหาเพลงใหม่ด้านล่าง ตำแหน่งในคิวจะคงเดิม</span>
+            </span>
+            <button
+              onClick={() => {
+                setReplacing(null);
+                setSelected(null);
+              }}
+              className="shrink-0 rounded-lg border border-line px-2 py-1 text-xs text-mute hover:text-gold"
+            >
+              ยกเลิก
+            </button>
+          </div>
+        )}
 
         {closed && (
           <p className="rounded-lg border border-gold/40 bg-gold/10 px-3 py-2 text-sm text-gold">
@@ -402,21 +491,29 @@ function RoomView({ code }) {
           </div>
         )}
 
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="ชื่อผู้ขอเพลง"
-          maxLength={40}
-          className="input-dark"
-        />
+        {!replacing && (
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="ชื่อผู้ขอเพลง"
+            maxLength={40}
+            className="input-dark"
+          />
+        )}
 
         <button
           onClick={submit}
-          disabled={!selected || submitting || closed || !name.trim()}
+          disabled={!selected || submitting || closed || (!replacing && !name.trim())}
           className="btn-gold w-full py-4 text-lg"
         >
-          {submitting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
-          ตกลง
+          {submitting ? (
+            <Loader2 className="h-5 w-5 animate-spin" />
+          ) : replacing ? (
+            <RefreshCw className="h-5 w-5" />
+          ) : (
+            <Send className="h-5 w-5" />
+          )}
+          {replacing ? 'เปลี่ยนเป็นเพลงนี้' : 'ตกลง'}
         </button>
         {limit > 0 && (
           <p className="text-center text-xs text-mute">
@@ -464,7 +561,7 @@ function RoomView({ code }) {
                 <li
                   key={it.id}
                   className={cn(
-                    'flex items-center gap-3 rounded-xl border p-2',
+                    'flex items-center gap-2 rounded-xl border p-2 sm:gap-3',
                     mine ? 'border-gold/60 bg-gold/5' : 'border-line bg-ink/60'
                   )}
                 >
@@ -474,13 +571,36 @@ function RoomView({ code }) {
                     <img src={it.thumbnail} alt="" className="h-10 w-[72px] shrink-0 rounded-md object-cover" />
                   ) : null}
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-white">{it.title}</p>
+                    <p className={cn('text-sm font-medium text-white', mine ? 'line-clamp-2 break-words leading-snug' : 'truncate')}>
+                      {it.title}
+                    </p>
                     <p className="truncate text-xs text-mute">ขอโดย {it.requested_by}</p>
                   </div>
                   {mine && (
-                    <span className="shrink-0 rounded-full bg-gold px-2 py-0.5 text-[10px] font-semibold text-ink">
-                      ของคุณ
-                    </span>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <span className="mr-1 hidden rounded-full bg-gold px-2 py-0.5 text-[10px] font-semibold text-ink min-[420px]:inline">
+                        ของคุณ
+                      </span>
+                      <button
+                        onClick={() => startReplace(it)}
+                        className={cn(
+                          'btn-ghost !p-2',
+                          replacing?.id === it.id && '!border-gold !text-gold'
+                        )}
+                        aria-label="เปลี่ยนเพลง"
+                        title="เปลี่ยนเพลง"
+                      >
+                        <RefreshCw className="h-4 w-4" />
+                      </button>
+                      <button
+                        onClick={() => removeMine(it)}
+                        className="btn-ghost !p-2 hover:!border-red-400 hover:!text-red-300"
+                        aria-label="ลบเพลง"
+                        title="ลบเพลง"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   )}
                 </li>
               );
