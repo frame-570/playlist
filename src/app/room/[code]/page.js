@@ -1,0 +1,242 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import { QRCodeSVG } from 'qrcode.react';
+import { Loader2, Maximize, Music2, Pause, Play, Users } from 'lucide-react';
+import { Logo, ProgressBar, YouTubePlayer } from '@/components';
+import { fmtTime, normalizeCode, supabase, useRoom } from '@/lib';
+
+export default function RoomPage() {
+  const params = useParams();
+  let raw = String(params?.code || '');
+  try {
+    raw = decodeURIComponent(raw);
+  } catch {}
+  const code = normalizeCode(raw);
+
+  const { room, items, status, online, refresh, sendProgress } = useRoom(code, 'screen');
+  const playerRef = useRef(null);
+  const lastSent = useRef(0);
+  const [prog, setProg] = useState({ time: 0, duration: 0 });
+  const [needTap, setNeedTap] = useState(false);
+  const [origin, setOrigin] = useState('');
+
+  useEffect(() => {
+    setOrigin(window.location.origin);
+  }, []);
+
+  const ci = room ? room.current_index : 0;
+  const current = room ? items[ci] || null : null;
+  const upcoming = room ? items.slice(ci + 1, ci + 6) : [];
+  const waitingCount = room ? Math.max(0, items.length - ci - 1) : 0;
+
+  // เก็บค่าล่าสุดสำหรับ callback ของ player
+  const latest = useRef({});
+  latest.current = { room, current, code };
+
+  const advance = useCallback(async () => {
+    const { room: r } = latest.current;
+    if (!r || !supabase) return;
+    await supabase.rpc('advance_room', { p_room_code: latest.current.code, p_from: r.current_index });
+    refresh();
+  }, [refresh]);
+
+  const onError = useCallback(() => {
+    // วิดีโอเล่นไม่ได้ (ห้ามฝัง/ถูกลบ) → ข้ามไปเพลงถัดไป
+    setTimeout(advance, 1200);
+  }, [advance]);
+
+  const onProgress = useCallback(
+    ({ time, duration, playing }) => {
+      setProg({ time, duration });
+      const { current: cur } = latest.current;
+      const now = Date.now();
+      if (cur && now - lastSent.current > 2000) {
+        lastSent.current = now;
+        sendProgress({ id: cur.id, t: time, d: duration, playing });
+      }
+    },
+    [sendProgress]
+  );
+
+  // รีเซ็ตแถบเวลาเมื่อเปลี่ยนเพลง
+  useEffect(() => {
+    setProg({ time: 0, duration: 0 });
+    setNeedTap(false);
+    lastSent.current = 0;
+  }, [current?.id]);
+
+  function fullscreen() {
+    try {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen();
+    } catch {}
+  }
+
+
+  if (status === 'loading') {
+    return (
+      <main className="flex min-h-page items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-gold" />
+      </main>
+    );
+  }
+
+  if (status === 'notfound' || status === 'error') {
+    return (
+      <main className="mx-auto flex min-h-page max-w-md flex-col items-center justify-center gap-4 px-5 text-center">
+        <Logo size="md" />
+        <p className="text-lg">
+          {status === 'notfound' ? `ไม่พบห้อง "${code}" หรือห้องถูกปิดใช้งาน` : 'เชื่อมต่อฐานข้อมูลไม่ได้'}
+        </p>
+        <Link href="/" className="btn-gold">
+          กลับหน้าแรก
+        </Link>
+      </main>
+    );
+  }
+
+  const requestUrl = `${origin}/list?room=${encodeURIComponent(code)}`;
+  const isPlaying = room.is_playing;
+
+  return (
+    <main className="mx-auto grid min-h-page max-w-[2200px] gap-4 p-3 sm:p-5 lg:h-page lg:grid-cols-[7fr_3fr] lg:overflow-hidden">
+      {/* ---------- ซ้าย: เครื่องเล่น ---------- */}
+      <section className="flex min-h-0 flex-col gap-4">
+        <header className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Logo size="sm" />
+            <span className="text-mute">/</span>
+            <h1 className="truncate text-base font-medium sm:text-lg">{room.name || room.code}</h1>
+          </div>
+          <button onClick={fullscreen} className="btn-ghost !px-3 !py-2" aria-label="เต็มจอ" title="เต็มจอ">
+            <Maximize className="h-4 w-4" />
+          </button>
+        </header>
+
+        <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-line bg-black">
+          <YouTubePlayer
+            ref={playerRef}
+            videoId={current?.youtube_id || null}
+            playKey={current?.id || 'none'}
+            playing={isPlaying}
+            onEnded={advance}
+            onError={onError}
+            onProgress={onProgress}
+            onNeedInteraction={setNeedTap}
+          />
+
+          {!current && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-card text-center">
+              <Music2 className="h-12 w-12 text-gold" />
+              <p className="text-xl font-medium">ยังไม่มีเพลงในคิว</p>
+              <p className="text-sm text-mute">สแกน QR Code ด้านข้างเพื่อขอเพลง</p>
+            </div>
+          )}
+
+          {current && !isPlaying && (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/60">
+              <div className="flex items-center gap-3 rounded-full border border-gold/50 bg-ink/80 px-6 py-3 text-gold">
+                <Pause className="h-6 w-6" /> หยุดชั่วคราว
+              </div>
+            </div>
+          )}
+
+          {current && isPlaying && needTap && (
+            <button
+              onClick={() => {
+                playerRef.current?.play();
+                setNeedTap(false);
+              }}
+              className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-ink/85 text-gold"
+            >
+              <span className="flex h-20 w-20 items-center justify-center rounded-full bg-gold text-ink">
+                <Play className="h-9 w-9 translate-x-0.5" />
+              </span>
+              <span className="text-lg font-medium text-white">แตะเพื่อเริ่มเล่น</span>
+              <span className="text-xs text-mute">(เบราว์เซอร์ต้องการให้แตะ 1 ครั้งก่อนเล่นอัตโนมัติ)</span>
+            </button>
+          )}
+        </div>
+
+        <div className="space-y-3 px-1">
+          <div className="flex items-start gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="text-xs uppercase tracking-widest text-gold">กำลังเล่น</p>
+              <h2 className="mt-1 line-clamp-2 text-xl font-semibold leading-snug text-white sm:text-2xl lg:text-3xl">
+                {current ? current.title : '—'}
+              </h2>
+              <p className="mt-1 text-sm text-mute sm:text-base">
+                {current ? `ขอโดย ${current.requested_by}` : 'รอเพลงแรก'}
+              </p>
+            </div>
+            {current && (
+              <div className="shrink-0 text-right text-sm tabular-nums text-mute">
+                {fmtTime(prog.time)} / {fmtTime(prog.duration)}
+              </div>
+            )}
+          </div>
+          <ProgressBar value={prog.time} max={prog.duration} />
+        </div>
+      </section>
+
+      {/* ---------- ขวา: QR + คิว ---------- */}
+      <aside className="flex min-h-0 flex-col gap-4">
+        <div className="card flex flex-col items-center p-5 text-center">
+          <div className="w-full max-w-[300px] rounded-2xl bg-white p-3">
+            {origin ? (
+              <QRCodeSVG value={requestUrl} size={256} level="M" bgColor="#FFFFFF" fgColor="#000000" style={{ width: '100%', height: 'auto' }} />
+            ) : (
+              <div className="aspect-square w-full" />
+            )}
+          </div>
+          <p className="mt-4 text-lg font-semibold text-white">สแกนเพื่อเพิ่มเพลงเข้าคิว</p>
+          <p className="mt-1 text-sm text-mute">
+            หรือเข้าที่ <span className="text-gold">/list</span> แล้วใส่รหัสห้อง
+          </p>
+          <p className="mt-2 rounded-lg border border-line px-3 py-1 text-sm tracking-widest text-gold">{room.code}</p>
+          {!room.accepting_requests && (
+            <p className="mt-3 rounded-lg border border-gold/40 bg-gold/10 px-3 py-1.5 text-sm text-gold">
+              ห้องปิดรับเพลงชั่วคราว
+            </p>
+          )}
+        </div>
+
+        <div className="card flex min-h-0 flex-1 flex-col p-5">
+          <div className="mb-3 flex items-center justify-between">
+            <h3 className="font-semibold">คิวเพลงถัดไป</h3>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs text-mute">
+              <Users className="h-3.5 w-3.5 text-gold" />
+              ออนไลน์ <b className="text-white">{online}</b>
+            </span>
+          </div>
+
+          {upcoming.length === 0 ? (
+            <p className="py-6 text-center text-sm text-mute">ยังไม่มีเพลงถัดไป</p>
+          ) : (
+            <ol className="min-h-0 space-y-2 overflow-y-auto">
+              {upcoming.map((it, i) => (
+                <li key={it.id} className="flex items-center gap-3 rounded-xl border border-line bg-ink/60 p-2">
+                  <span className="w-6 text-center text-lg font-semibold text-gold">{i + 1}</span>
+                  {it.thumbnail ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={it.thumbnail} alt="" className="h-10 w-[72px] shrink-0 rounded-md object-cover" />
+                  ) : null}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-white">{it.title}</p>
+                    <p className="truncate text-xs text-mute">ขอโดย {it.requested_by}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
+          {waitingCount > upcoming.length && (
+            <p className="mt-3 text-center text-xs text-mute">และอีก {waitingCount - upcoming.length} เพลง</p>
+          )}
+        </div>
+      </aside>
+    </main>
+  );
+}
