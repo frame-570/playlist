@@ -185,9 +185,9 @@ function RoomView({ code }) {
     }
   }
 
-  // ค้นหาอัตโนมัติหลังหยุดพิมพ์ 700ms
+  // ค้นหาอัตโนมัติหลังหยุดพิมพ์ 1 วินาที (ประหยัดโควตา YouTube)
   useEffect(() => {
-    const t = setTimeout(() => runSearch(query), 700);
+    const t = setTimeout(() => runSearch(query), 1000);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query]);
