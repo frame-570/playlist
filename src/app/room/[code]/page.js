@@ -30,8 +30,39 @@ export default function RoomPage() {
 
   const ci = room ? room.current_index : 0;
   const current = room ? items[ci] || null : null;
-  const upcoming = room ? items.slice(ci + 1, ci + 6) : [];
-  const waitingCount = room ? Math.max(0, items.length - ci - 1) : 0;
+  const upcomingAll = room ? items.slice(ci + 1) : [];
+  const waitingCount = upcomingAll.length;
+
+  // คำนวณว่าพื้นที่คิวด้านขวาแสดงได้กี่เพลง (ตามขนาดหน้าจอจริง) → ใช้พื้นที่ให้คุ้ม
+  const listRef = useRef(null);
+  const [fit, setFit] = useState(8);
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el) return undefined;
+    const calc = () => {
+      // จอเล็ก/แนวตั้ง: หน้าเลื่อนได้ ไม่ต้องคำนวณ
+      if (!window.matchMedia('(min-width: 1024px)').matches) {
+        setFit(8);
+        return;
+      }
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      const rowH = 3.5 * rem; // h-14
+      const gap = 0.5 * rem; // gap-2
+      const h = el.clientHeight;
+      let n = Math.floor((h + gap) / (rowH + gap));
+      if (waitingCount > n) n = Math.floor((h - 1.75 * rem + gap) / (rowH + gap)); // เผื่อบรรทัด "และอีก N เพลง"
+      setFit(Math.max(1, n));
+    };
+    calc();
+    const ro = new ResizeObserver(calc);
+    ro.observe(el);
+    window.addEventListener('resize', calc);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', calc);
+    };
+  }, [status, waitingCount]);
+  const upcoming = upcomingAll.slice(0, fit);
 
   // เก็บค่าล่าสุดสำหรับ callback ของ player
   const latest = useRef({});
@@ -207,15 +238,15 @@ export default function RoomPage() {
 
       {/* ---------- ขวา: QR + คิว ---------- */}
       <aside className="flex min-h-0 flex-col gap-4">
-        <div className="card flex flex-col items-center p-5 text-center">
-          <div className="w-full max-w-[300px] rounded-2xl bg-white p-3">
+        <div className="card flex shrink-0 flex-col items-center p-4 text-center lg:p-5">
+          <div className="w-full max-w-[300px] rounded-2xl bg-white p-3 lg:max-w-[min(100%,36vh)]">
             {origin ? (
               <QRCodeSVG value={requestUrl} size={256} level="M" bgColor="#FFFFFF" fgColor="#000000" style={{ width: '100%', height: 'auto' }} />
             ) : (
               <div className="aspect-square w-full" />
             )}
           </div>
-          <p className="mt-4 text-lg font-semibold text-white">สแกนเพื่อเพิ่มเพลงเข้าคิว</p>
+          <p className="mt-4 text-lg font-semibold text-white lg:text-xl">สแกนเพื่อเพิ่มเพลงเข้าคิว</p>
           <p className="mt-1 text-sm text-mute">
             หรือเข้าที่ <span className="text-gold">/list</span> แล้วใส่รหัสห้อง
           </p>
@@ -236,28 +267,30 @@ export default function RoomPage() {
             </span>
           </div>
 
-          {upcoming.length === 0 ? (
-            <p className="py-6 text-center text-sm text-mute">ยังไม่มีเพลงถัดไป</p>
-          ) : (
-            <ol className="min-h-0 space-y-2 overflow-y-auto">
-              {upcoming.map((it, i) => (
-                <li key={it.id} className="flex items-center gap-3 rounded-xl border border-line bg-ink/60 p-2">
-                  <span className="w-6 text-center text-lg font-semibold text-gold">{i + 1}</span>
-                  {it.thumbnail ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={it.thumbnail} alt="" className="h-10 w-[72px] shrink-0 rounded-md object-cover" />
-                  ) : null}
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-white">{it.title}</p>
-                    <p className="truncate text-xs text-mute">ขอโดย {it.requested_by}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          )}
-          {waitingCount > upcoming.length && (
-            <p className="mt-3 text-center text-xs text-mute">และอีก {waitingCount - upcoming.length} เพลง</p>
-          )}
+          <div ref={listRef} className="min-h-0 flex-1 overflow-hidden">
+            {upcoming.length === 0 ? (
+              <p className="py-6 text-center text-sm text-mute">ยังไม่มีเพลงถัดไป</p>
+            ) : (
+              <ol className="space-y-2">
+                {upcoming.map((it, i) => (
+                  <li key={it.id} className="flex h-14 items-center gap-3 rounded-xl border border-line bg-ink/60 px-2">
+                    <span className="w-6 shrink-0 text-center text-lg font-semibold text-gold">{i + 1}</span>
+                    {it.thumbnail ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={it.thumbnail} alt="" className="h-10 w-[72px] shrink-0 rounded-md object-cover" />
+                    ) : null}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-white">{it.title}</p>
+                      <p className="truncate text-xs text-mute">ขอโดย {it.requested_by}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )}
+            {waitingCount > upcoming.length && (
+              <p className="mt-3 text-center text-xs text-mute">และอีก {waitingCount - upcoming.length} เพลง</p>
+            )}
+          </div>
         </div>
       </aside>
     </main>
