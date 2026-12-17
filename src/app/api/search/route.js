@@ -116,13 +116,16 @@ async function scrapeSearch(q) {
     }));
 }
 
+// ถ้า API ตอบ 400/403/429 (โควตาหมด/คีย์ผิด) จะพักการใช้ API 1 ชั่วโมง แล้วใช้โหมดสำรองแทน
+let apiBlockedUntil = 0;
+
 async function searchYouTube(q) {
   const key = process.env.YOUTUBE_API_KEY;
-  if (key) {
+  if (key && Date.now() > apiBlockedUntil) {
     try {
       return await apiSearch(q, key);
     } catch (e) {
-      // โควตาหมด/คีย์ผิด → ลองโหมดสำรอง
+      if (/ (400|403|429)$/.test(String(e.message))) apiBlockedUntil = Date.now() + 60 * 60 * 1000;
     }
   }
   return scrapeSearch(q);
@@ -157,19 +160,36 @@ async function getVideo(id) {
 }
 
 // ===================== Route: GET /api/search?q=ชื่อเพลง หรือ ลิงก์ YouTube =====================
-export const dynamic = 'force-dynamic';
+// แคชผลค้นหา: ในหน่วยความจำ (30 นาที) + CDN ของ Vercel (s-maxage) → คำค้นเดิมจากหลายคนไม่กินโควตาซ้ำ
+const cache = new Map();
+const TTL = 30 * 60 * 1000;
+const CACHE_HEADERS = { 'Cache-Control': 'public, s-maxage=1800, stale-while-revalidate=3600' };
 
 export async function GET(request) {
   const q = (new URL(request.url).searchParams.get('q') || '').trim().slice(0, 200);
   if (q.length < 2) return NextResponse.json({ results: [] });
 
+  const ck = q.toLowerCase().replace(/\s+/g, ' ');
+  const hit = cache.get(ck);
+  if (hit && Date.now() - hit.at < TTL) {
+    return NextResponse.json({ results: hit.results }, { headers: CACHE_HEADERS });
+  }
+
   try {
     const id = extractVideoId(q);
+    let results;
     if (id) {
       const v = await getVideo(id);
-      return NextResponse.json({ results: v ? [v] : [] });
+      results = v ? [v] : [];
+    } else {
+      results = await searchYouTube(q);
     }
-    return NextResponse.json({ results: await searchYouTube(q) });
+    if (results.length) {
+      cache.set(ck, { at: Date.now(), results });
+      if (cache.size > 300) cache.delete(cache.keys().next().value);
+      return NextResponse.json({ results }, { headers: CACHE_HEADERS });
+    }
+    return NextResponse.json({ results });
   } catch (e) {
     return NextResponse.json({ results: [], error: 'search_failed' }, { status: 502 });
   }
