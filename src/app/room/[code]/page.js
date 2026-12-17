@@ -19,6 +19,7 @@ export default function RoomPage() {
   const { room, items, status, online, refresh, sendProgress } = useRoom(code, 'screen');
   const playerRef = useRef(null);
   const lastSent = useRef(0);
+  const lastPlaying = useRef(null);
   const [prog, setProg] = useState({ time: 0, duration: 0 });
   const [needTap, setNeedTap] = useState(false);
   const [origin, setOrigin] = useState('');
@@ -85,8 +86,10 @@ export default function RoomPage() {
       setProg({ time, duration });
       const { current: cur } = latest.current;
       const now = Date.now();
-      if (cur && now - lastSent.current > 2000) {
+      // ส่งทุก 6 วินาที (หรือทันทีเมื่อเล่น/หยุดเปลี่ยน) — มือถือคำนวณเวลาต่อเองระหว่างนั้น
+      if (cur && (now - lastSent.current > 6000 || lastPlaying.current !== playing)) {
         lastSent.current = now;
+        lastPlaying.current = playing;
         sendProgress({ id: cur.id, t: time, d: duration, playing });
       }
     },
@@ -109,6 +112,7 @@ export default function RoomPage() {
     setProg({ time: 0, duration: 0 });
     setNeedTap(false);
     lastSent.current = 0;
+    lastPlaying.current = null;
   }, [current?.id]);
 
   async function skipNext() {
