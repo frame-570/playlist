@@ -93,6 +93,17 @@ export default function RoomPage() {
     [sendProgress]
   );
 
+  // บันทึกประวัติ: เมื่อเพลงเริ่มเล่นบนจอใหญ่ (ฐานข้อมูลกันซ้ำให้เอง)
+  const loggedRef = useRef('');
+  useEffect(() => {
+    const id = current?.id;
+    if (!id || !room?.is_playing || !supabase) return;
+    const key = `${code}:${id}`;
+    if (loggedRef.current === key) return;
+    loggedRef.current = key;
+    supabase.rpc('log_play', { p_room_code: code, p_id: String(id) }).then(() => {}, () => {});
+  }, [current?.id, room?.is_playing, code]);
+
   // รีเซ็ตแถบเวลาเมื่อเปลี่ยนเพลง
   useEffect(() => {
     setProg({ time: 0, duration: 0 });
