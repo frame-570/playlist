@@ -7,7 +7,8 @@ module.exports = {
         ink: '#090A0F',
         card: '#12141D',
         line: '#1F2937',
-        gold: { DEFAULT: '#FACC15', dark: '#EAB308' },
+        // ชื่อ class ยังเป็น gold เพื่อไม่ต้องแก้ทุกหน้า แต่ตอนนี้เป็นโทนฟ้าน้ำแข็ง (เย็น)
+        gold: { DEFAULT: '#38BDF8', dark: '#0EA5E9' },
         mute: '#9CA3AF',
       },
       minHeight: { page: 'calc(100vh - 2.25rem)' },
