@@ -18,6 +18,7 @@ export const viewport = {
   themeColor: '#090A0F',
   width: 'device-width',
   initialScale: 1,
+  minimumScale: 1,
 };
 
 export default function RootLayout({ children }) {
@@ -27,7 +28,7 @@ export default function RootLayout({ children }) {
         <StarBackground />
         <div className="relative z-10">
           {children}
-          <footer className="flex h-9 items-center justify-center px-4 text-center text-xs text-mute">
+          <footer className="flex h-9 w-full items-center justify-center px-3 text-center text-[11px] leading-tight text-mute sm:text-xs">
             © 2026 STARLIVE OFFICIAL — พัฒนาโดย STARLIVE OFFICIAL
           </footer>
         </div>
