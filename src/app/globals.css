@@ -18,7 +18,7 @@ body {
 }
 
 ::selection {
-  background: #facc15;
+  background: #38bdf8;
   color: #090a0f;
 }
 
@@ -34,28 +34,6 @@ body {
 *::-webkit-scrollbar-thumb {
   background: #1f2937;
   border-radius: 999px;
-}
-
-@keyframes twinkle {
-  0%,
-  100% {
-    opacity: 0.25;
-    transform: scale(0.85);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.15);
-  }
-}
-
-.star-twinkle {
-  animation: twinkle var(--dur, 4s) ease-in-out var(--delay, 0s) infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .star-twinkle {
-    animation: none;
-  }
 }
 
 @layer components {
