@@ -6,6 +6,7 @@ import {
   ArrowDown,
   ArrowUp,
   ExternalLink,
+  History,
   KeyRound,
   Loader2,
   Lock,
@@ -40,8 +41,12 @@ export default function AdminPage() {
   const [items, setItems] = useState([]);
   const [selected, setSelected] = useState('');
   const [msg, setMsg] = useState('');
+  const [history, setHistory] = useState(null); // null = กำลังโหลด, [] = ว่าง
+  const [historyError, setHistoryError] = useState('');
   const selectedRef = useRef('');
   selectedRef.current = selected;
+  const pwRef = useRef('');
+  pwRef.current = pw;
 
   // ล็อกอินค้างไว้ในแท็บนี้ (sessionStorage)
   useEffect(() => {
@@ -81,6 +86,38 @@ export default function AdminPage() {
     const t = setInterval(load, 3000);
     return () => clearInterval(t);
   }, [pw, load, selected]);
+
+  // ประวัติเพลงของห้องที่เลือก (อ่านผ่านฟังก์ชันแอดมินเท่านั้น คนทั่วไปอ่านไม่ได้)
+  const loadHistory = useCallback(async () => {
+    const code = selectedRef.current;
+    if (!code || !pwRef.current) return;
+    const { data, error } = await supabase.rpc('admin_get_history', {
+      p_password: pwRef.current,
+      p_code: code,
+      p_limit: 300,
+    });
+    if (selectedRef.current !== code) return;
+    if (error) {
+      setHistory([]);
+      setHistoryError(
+        error.message.includes('UNAUTHORIZED')
+          ? 'รหัสผ่านไม่ถูกต้อง'
+          : 'ยังโหลดประวัติไม่ได้ — ตรวจว่ารันไฟล์ history.sql ใน Supabase แล้ว'
+      );
+      return;
+    }
+    setHistoryError('');
+    setHistory(data || []);
+  }, []);
+
+  useEffect(() => {
+    setHistory(null);
+    setHistoryError('');
+    if (!pw || !selected) return undefined;
+    loadHistory();
+    const t = setInterval(loadHistory, 8000);
+    return () => clearInterval(t);
+  }, [pw, selected, loadHistory]);
 
   function logout() {
     try {
@@ -187,7 +224,16 @@ export default function AdminPage() {
               เลือกห้องจากรายการเพื่อควบคุม
             </section>
           ) : (
-            <RoomControl key={room.code} room={room} items={items} act={act} onDeleted={() => setSelected('')} />
+            <RoomControl
+              key={room.code}
+              room={room}
+              items={items}
+              act={act}
+              history={history}
+              historyError={historyError}
+              reloadHistory={loadHistory}
+              onDeleted={() => setSelected('')}
+            />
           )}
         </div>
 
@@ -355,7 +401,7 @@ function ChangePassword({ onChange }) {
 }
 
 /* ------------------------- ควบคุมห้อง ------------------------- */
-function RoomControl({ room, items, act, onDeleted }) {
+function RoomControl({ room, items, act, onDeleted, history, historyError, reloadHistory }) {
   const [max, setMax] = useState(String(room.max_songs_per_user));
   const [name, setName] = useState(room.name || '');
   const ci = room.current_index;
@@ -504,7 +550,88 @@ function RoomControl({ room, items, act, onDeleted }) {
           </details>
         )}
       </section>
+
+      <HistoryPanel
+        history={history}
+        error={historyError}
+        onClear={async () => {
+          if (!window.confirm('ล้างประวัติเพลงของห้องนี้ทั้งหมด?')) return;
+          const ok = await act('admin_clear_history', code);
+          if (ok) reloadHistory();
+        }}
+      />
     </div>
+  );
+}
+
+/* ------------------------- ประวัติเพลง (เห็นเฉพาะแอดมิน) ------------------------- */
+function fmtPlayed(iso) {
+  try {
+    return new Date(iso).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  } catch {
+    return '';
+  }
+}
+
+function HistoryPanel({ history, error, onClear }) {
+  const count = history ? history.length : 0;
+  return (
+    <section className="card p-4">
+      <details>
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-2">
+          <h3 className="flex items-center gap-2 font-semibold">
+            <History className="h-4 w-4 text-gold" /> ประวัติเพลงที่เปิดแล้ว
+            <span className="text-sm font-normal text-mute">({count})</span>
+          </h3>
+          <span className="text-xs text-mute">แตะเพื่อดู</span>
+        </summary>
+
+        <div className="mt-3 space-y-2">
+          {error && <p className="rounded-lg border border-gold/40 bg-gold/10 px-3 py-2 text-sm text-gold">{error}</p>}
+          {history === null && !error && (
+            <p className="flex items-center justify-center gap-2 py-4 text-sm text-mute">
+              <Loader2 className="h-4 w-4 animate-spin text-gold" /> กำลังโหลด...
+            </p>
+          )}
+          {history && history.length === 0 && !error && (
+            <p className="py-4 text-center text-sm text-mute">
+              ยังไม่มีประวัติ — จะบันทึกเมื่อเพลงเริ่มเล่นบนจอใหญ่
+            </p>
+          )}
+
+          {history && history.length > 0 && (
+            <>
+              <ol className="max-h-[28rem] space-y-2 overflow-y-auto pr-1">
+                {history.map((h) => (
+                  <li key={h.id} className="flex items-center gap-2 rounded-xl border border-line bg-ink/60 p-2 sm:gap-3">
+                    {h.thumbnail ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={h.thumbnail}
+                        alt=""
+                        className="hidden h-10 w-[72px] shrink-0 rounded-md object-cover min-[430px]:block"
+                      />
+                    ) : null}
+                    <div className="min-w-0 flex-1">
+                      <p className="line-clamp-2 break-words text-sm font-medium leading-snug">{h.title}</p>
+                      <p className="truncate text-xs text-mute">
+                        ขอโดย {h.requested_by || '-'} · {fmtPlayed(h.played_at)}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              <button
+                className="btn-ghost w-full !py-2 hover:!border-red-400 hover:!text-red-300 sm:w-auto"
+                onClick={onClear}
+              >
+                <Trash2 className="h-4 w-4" /> ล้างประวัติห้องนี้
+              </button>
+            </>
+          )}
+        </div>
+      </details>
+    </section>
   );
 }
 
