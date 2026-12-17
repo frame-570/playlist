@@ -102,20 +102,17 @@ export function useRoom(code, role) {
   const [online, setOnline] = useState(0);
   const [progress, setProgress] = useState(null); // { id, t, d, playing, at }
   const channelRef = useRef(null);
-  const readyRef = useRef(false);
+  const readyRef = useRef(false); // Realtime channel พร้อมส่งข้อความ
+  const lastRefresh = useRef(0);
+  const coalesceRef = useRef(null);
 
+  // ดึงเฉพาะเพลงที่ "กำลังเล่น + รอเล่น" (ข้ามเพลงที่เล่นจบแล้ว) เพื่อประหยัดข้อมูล
+  // items ยังคงเรียงตำแหน่งเดิม: ใส่ null แทนเพลงที่เล่นจบแล้ว เพื่อให้ items[current_index] ใช้ได้เหมือนเดิม
   const refresh = useCallback(async () => {
     if (!supabase || !code) return;
-    const [r, q] = await Promise.all([
-      supabase.from('rooms').select('*').eq('code', code).maybeSingle(),
-      supabase
-        .from('queue_items')
-        .select('*')
-        .eq('room_code', code)
-        .order('position', { ascending: true })
-        .order('created_at', { ascending: true }),
-    ]);
-    if (r.error || q.error) {
+    lastRefresh.current = Date.now();
+    const r = await supabase.from('rooms').select('*').eq('code', code).maybeSingle();
+    if (r.error) {
       setStatus((s) => (s === 'ok' ? s : 'error'));
       return;
     }
@@ -125,10 +122,31 @@ export function useRoom(code, role) {
       setStatus('notfound');
       return;
     }
+    const ci = Math.max(0, r.data.current_index || 0);
+    const q = await supabase
+      .from('queue_items')
+      .select('*')
+      .eq('room_code', code)
+      .order('position', { ascending: true })
+      .order('created_at', { ascending: true })
+      .range(ci, ci + 299);
+    if (q.error) {
+      setStatus((s) => (s === 'ok' ? s : 'error'));
+      return;
+    }
     setRoom(r.data);
-    setItems(q.data || []);
+    setItems([...Array(ci).fill(null), ...(q.data || [])]);
     setStatus('ok');
   }, [code]);
+
+  // รวมเหตุการณ์ Realtime ที่มาติดๆ กัน (เช่น แอดมินล้างคิว) ให้ดึงข้อมูลแค่ครั้งเดียว
+  const scheduleRefresh = useCallback(() => {
+    if (coalesceRef.current) return;
+    coalesceRef.current = setTimeout(() => {
+      coalesceRef.current = null;
+      refresh();
+    }, 300);
+  }, [refresh]);
 
   useEffect(() => {
     if (!supabase || !code) return undefined;
@@ -142,12 +160,12 @@ export function useRoom(code, role) {
     ch.on(
       'postgres_changes',
       { event: '*', schema: 'public', table: 'queue_items', filter: `room_code=eq.${code}` },
-      () => refresh()
+      scheduleRefresh
     )
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'rooms', filter: `code=eq.${code}` },
-        () => refresh()
+        scheduleRefresh
       )
       .on('presence', { event: 'sync' }, () => {
         const st = ch.presenceState();
@@ -164,11 +182,19 @@ export function useRoom(code, role) {
         if (s === 'SUBSCRIBED') {
           readyRef.current = true;
           await ch.track({ role });
+          refresh(); // กันพลาดช่วงที่ยังไม่ได้เชื่อม
+        } else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT' || s === 'CLOSED') {
+          readyRef.current = false;
         }
       });
 
-    // กันพลาด: โพลทุก 10 วินาที และรีเฟรชเมื่อกลับมาเปิดแท็บ
-    const timer = setInterval(refresh, 5000);
+    // โพลสำรอง: Realtime ปกติ → ทุก 20 วินาที / Realtime หลุด → ทุก 4 วินาที
+    // มือถือที่ปิดจอ/สลับแท็บอยู่จะไม่โพล (กลับมาเปิดแล้วค่อยรีเฟรช)
+    const timer = setInterval(() => {
+      if (role === 'phone' && document.hidden) return;
+      const every = readyRef.current ? 20000 : 4000;
+      if (Date.now() - lastRefresh.current >= every) refresh();
+    }, 2000);
     const onVisible = () => {
       if (document.visibilityState === 'visible') refresh();
     };
@@ -178,10 +204,12 @@ export function useRoom(code, role) {
       readyRef.current = false;
       channelRef.current = null;
       clearInterval(timer);
+      clearTimeout(coalesceRef.current);
+      coalesceRef.current = null;
       document.removeEventListener('visibilitychange', onVisible);
       supabase.removeChannel(ch);
     };
-  }, [code, role, refresh]);
+  }, [code, role, refresh, scheduleRefresh]);
 
   const sendProgress = useCallback((payload) => {
     if (readyRef.current && channelRef.current) {
