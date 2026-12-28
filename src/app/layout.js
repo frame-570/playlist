@@ -15,16 +15,22 @@ export const metadata = {
 };
 
 export const viewport = {
-  themeColor: '#090A0F',
+  themeColor: '#15171C',
   width: 'device-width',
   initialScale: 1,
   minimumScale: 1,
 };
 
+// ตั้งธีมก่อนหน้าเว็บแสดงผล (กันภาพกะพริบ): ค่าเริ่มต้น = มืด, ถ้าเคยเลือกสว่างไว้จะจำค่าไว้
+const themeScript = `(function(){try{var t=localStorage.getItem('playlist_theme');document.documentElement.dataset.theme=t==='light'?'light':'dark';}catch(e){document.documentElement.dataset.theme='dark';}})();`;
+
 export default function RootLayout({ children }) {
   return (
-    <html lang="th" className={prompt.variable}>
-      <body className="bg-ink font-sans text-white">
+    <html lang="th" className={prompt.variable} data-theme="dark" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
+      <body className="bg-ink font-sans text-fg">
         <StarBackground />
         <div className="relative z-10">
           {children}
