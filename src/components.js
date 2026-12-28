@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 
 // ===================== StarBackground =====================
-// พื้นหลังมืดสนิท + ดวงดาวโทนฟ้าเย็นแบบนิ่ง (ไม่กระพริบ) ~20 ดวง (ตำแหน่งคงที่จาก seed → ไม่เกิด hydration mismatch)
+// พื้นหลังเรียบ + จุดเล็กๆ จางๆ ไม่กี่จุด (โหมดมืดเท่านั้น) — ตำแหน่งคงที่จาก seed → ไม่เกิด hydration mismatch
 
 function mulberry32(seed) {
   let a = seed;
@@ -17,67 +17,51 @@ function mulberry32(seed) {
   };
 }
 
-const STARS = (() => {
+const DOTS = (() => {
   const rand = mulberry32(20261216);
   const list = [];
-  const COUNT = 20;
-  // แบ่งหน้าจอเป็นช่อง 5x4 แล้วสุ่มในช่อง → กระจายห่างๆ ไม่กระจุก
   const cols = 5;
-  const rows = 4;
-  for (let i = 0; i < COUNT; i += 1) {
+  const rows = 3;
+  for (let i = 0; i < 14; i += 1) {
     const c = i % cols;
     const r = Math.floor(i / cols) % rows;
     list.push({
       left: ((c + 0.15 + rand() * 0.7) / cols) * 100,
       top: ((r + 0.15 + rand() * 0.7) / rows) * 100,
-      size: 5 + Math.round(rand() * 9), // 5-14px
-      opacity: 0.35 + rand() * 0.55,
-      round: rand() > 0.6,
+      size: 2 + Math.round(rand() * 2), // 2-4px
+      opacity: 0.18 + rand() * 0.3,
     });
   }
   return list;
 })();
 
-const STAR_PATH = 'M12 1.5l2.5 7.6L22 12l-7.5 2.9L12 22.5l-2.5-7.6L2 12l7.5-2.9z';
-
 export function StarBackground() {
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-ink">
-      {STARS.map((s, i) =>
-        s.round ? (
+      <div className="absolute inset-0 transition-opacity duration-700" style={{ opacity: 'var(--dots)' }}>
+        {DOTS.map((d, i) => (
           <span
             key={i}
-            className="absolute rounded-full bg-gold"
-            style={{
-              left: `${s.left}%`,
-              top: `${s.top}%`,
-              width: Math.max(2, s.size / 3),
-              height: Math.max(2, s.size / 3),
-              opacity: s.opacity,
-            }}
+            className="absolute rounded-full bg-accent"
+            style={{ left: `${d.left}%`, top: `${d.top}%`, width: d.size, height: d.size, opacity: d.opacity }}
           />
-        ) : (
-          <svg
-            key={i}
-            viewBox="0 0 24 24"
-            className="absolute"
-            style={{
-              left: `${s.left}%`,
-              top: `${s.top}%`,
-              width: s.size,
-              height: s.size,
-              opacity: s.opacity,
-            }}
-          >
-            <path d={STAR_PATH} fill={i % 3 === 0 ? '#7DD3FC' : '#38BDF8'} />
-          </svg>
-        )
-      )}
+        ))}
+      </div>
     </div>
   );
 }
 
 // ===================== Logo =====================
+
+function VinylMark({ className = '' }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="10.5" stroke="currentColor" strokeWidth="1.6" />
+      <circle cx="12" cy="12" r="6.6" stroke="currentColor" strokeWidth="1.2" opacity="0.35" />
+      <circle cx="12" cy="12" r="3" fill="currentColor" />
+    </svg>
+  );
+}
 
 export function Logo({ size = 'md', href }) {
   const sizes = {
@@ -86,11 +70,13 @@ export function Logo({ size = 'md', href }) {
     lg: 'text-5xl sm:text-6xl',
   };
   const inner = (
-    <span className={`font-semibold tracking-tight ${sizes[size] || sizes.md}`}>
-      <span className="text-white">play</span>
-      <span className="text-gold">list</span>
-      <span className="ml-1 inline-block align-top text-gold" style={{ fontSize: '0.4em' }}>
-        ✦
+    <span className={`inline-flex items-center gap-2 font-medium tracking-tight ${sizes[size] || sizes.md}`}>
+      <VinylMark
+        className={`h-[0.85em] w-[0.85em] shrink-0 text-accent ${size === 'lg' ? 'motion-safe:animate-[spin_12s_linear_infinite]' : ''}`}
+      />
+      <span>
+        <span className="text-fg">play</span>
+        <span className="text-accent">list</span>
       </span>
     </span>
   );
@@ -103,12 +89,63 @@ export function Logo({ size = 'md', href }) {
   );
 }
 
+// ===================== ThemeToggle (สวิตช์ พระอาทิตย์/พระจันทร์) =====================
+// ภาพและอนิเมชันคุมด้วย CSS จาก <html data-theme> (ดู globals.css) จึงไม่กะพริบตอนโหลดหน้า
+export function ThemeToggle({ className = '' }) {
+  const [dark, setDark] = useState(true);
+
+  useEffect(() => {
+    setDark(document.documentElement.dataset.theme !== 'light');
+  }, []);
+
+  function toggle() {
+    const root = document.documentElement;
+    const next = root.dataset.theme === 'light' ? 'dark' : 'light';
+    root.classList.add('theme-anim');
+    root.dataset.theme = next;
+    setDark(next === 'dark');
+    try {
+      localStorage.setItem('playlist_theme', next);
+    } catch {}
+    setTimeout(() => root.classList.remove('theme-anim'), 700);
+  }
+
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={dark}
+      aria-label="สลับโหมดมืด / สว่าง"
+      title={dark ? 'เปลี่ยนเป็นโหมดสว่าง' : 'เปลี่ยนเป็นโหมดมืด'}
+      onClick={toggle}
+      className={`theme-toggle ${className}`}
+    >
+      <span className="tt-sky" />
+      {/* ดาว (โหมดมืด) */}
+      <span className="tt-star" style={{ left: '14%', top: '26%', width: 3, height: 3 }} />
+      <span className="tt-star" style={{ left: '30%', top: '58%', width: 2, height: 2 }} />
+      <span className="tt-star" style={{ left: '40%', top: '22%', width: 2, height: 2 }} />
+      <span className="tt-star" style={{ left: '22%', top: '72%', width: 2, height: 2 }} />
+      {/* เมฆ (โหมดสว่าง) */}
+      <span className="tt-cloud" style={{ right: '12%', top: '52%', width: '1.1rem', height: '0.5rem' }} />
+      <span className="tt-cloud" style={{ right: '26%', top: '62%', width: '0.8rem', height: '0.4rem' }} />
+      <span className="tt-cloud" style={{ right: '6%', top: '24%', width: '0.7rem', height: '0.35rem' }} />
+      {/* พระอาทิตย์ / พระจันทร์ */}
+      <span className="tt-knob">
+        <span className="tt-crater" style={{ left: '55%', top: '22%', width: '28%', height: '28%' }} />
+        <span className="tt-crater" style={{ left: '24%', top: '52%', width: '22%', height: '22%' }} />
+        <span className="tt-crater" style={{ left: '58%', top: '60%', width: '14%', height: '14%' }} />
+      </span>
+    </button>
+  );
+}
+
 // ===================== ProgressBar =====================
 export function ProgressBar({ value = 0, max = 0, className = '' }) {
   const pct = max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0;
   return (
     <div className={`h-1.5 w-full overflow-hidden rounded-full bg-line ${className}`}>
-      <div className="h-full rounded-full bg-gold transition-[width] duration-500 ease-linear" style={{ width: `${pct}%` }} />
+      <div className="h-full rounded-full bg-accent transition-[width] duration-500 ease-linear" style={{ width: `${pct}%` }} />
     </div>
   );
 }
