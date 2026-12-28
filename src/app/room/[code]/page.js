@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { QRCodeSVG } from 'qrcode.react';
 import { Loader2, Maximize, Music2, Pause, Play, SkipForward, Users } from 'lucide-react';
-import { Logo, ProgressBar, YouTubePlayer } from '@/components';
+import { Logo, ProgressBar, ThemeToggle, YouTubePlayer } from '@/components';
 import { fmtTime, normalizeCode, supabase, useRoom } from '@/lib';
 
 export default function RoomPage() {
@@ -136,7 +136,7 @@ export default function RoomPage() {
   if (status === 'loading') {
     return (
       <main className="flex min-h-page items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-gold" />
+        <Loader2 className="h-8 w-8 animate-spin text-accent" />
       </main>
     );
   }
@@ -148,7 +148,7 @@ export default function RoomPage() {
         <p className="text-lg">
           {status === 'notfound' ? `ไม่พบห้อง "${code}" หรือห้องถูกปิดใช้งาน` : 'เชื่อมต่อฐานข้อมูลไม่ได้'}
         </p>
-        <Link href="/" className="btn-gold">
+        <Link href="/" className="btn-accent">
           กลับหน้าแรก
         </Link>
       </main>
@@ -169,6 +169,7 @@ export default function RoomPage() {
             <h1 className="truncate text-base font-medium sm:text-lg">{room.name || room.code}</h1>
           </div>
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <button
               onClick={skipNext}
               disabled={!current || skipping}
@@ -199,7 +200,7 @@ export default function RoomPage() {
 
           {!current && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-card text-center">
-              <Music2 className="h-12 w-12 text-gold" />
+              <Music2 className="h-12 w-12 text-accent" />
               <p className="text-xl font-medium">ยังไม่มีเพลงในคิว</p>
               <p className="text-sm text-mute">สแกน QR Code ด้านข้างเพื่อขอเพลง</p>
             </div>
@@ -207,7 +208,7 @@ export default function RoomPage() {
 
           {current && !isPlaying && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/60">
-              <div className="flex items-center gap-3 rounded-full border border-gold/50 bg-ink/80 px-6 py-3 text-gold">
+              <div className="flex items-center gap-3 rounded-full border border-accent/50 bg-ink/80 px-6 py-3 text-accent">
                 <Pause className="h-6 w-6" /> หยุดชั่วคราว
               </div>
             </div>
@@ -219,12 +220,12 @@ export default function RoomPage() {
                 playerRef.current?.play();
                 setNeedTap(false);
               }}
-              className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-ink/85 text-gold"
+              className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-ink/85 text-accent"
             >
-              <span className="flex h-20 w-20 items-center justify-center rounded-full bg-gold text-ink">
+              <span className="flex h-20 w-20 items-center justify-center rounded-full bg-accent text-on-accent">
                 <Play className="h-9 w-9 translate-x-0.5" />
               </span>
-              <span className="text-lg font-medium text-white">แตะเพื่อเริ่มเล่น</span>
+              <span className="text-lg font-medium text-fg">แตะเพื่อเริ่มเล่น</span>
               <span className="text-xs text-mute">(เบราว์เซอร์ต้องการให้แตะ 1 ครั้งก่อนเล่นอัตโนมัติ)</span>
             </button>
           )}
@@ -233,8 +234,8 @@ export default function RoomPage() {
         <div className="space-y-3 px-1">
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1">
-              <p className="text-xs uppercase tracking-widest text-gold">กำลังเล่น</p>
-              <h2 className="mt-1 line-clamp-2 text-xl font-semibold leading-snug text-white sm:text-2xl lg:text-3xl">
+              <p className="text-xs tracking-wide text-accent">กำลังเล่น</p>
+              <h2 className="mt-1 line-clamp-2 text-xl font-semibold leading-snug text-fg sm:text-2xl lg:text-3xl">
                 {current ? current.title : '—'}
               </h2>
               <p className="mt-1 text-sm text-mute sm:text-base">
@@ -261,13 +262,13 @@ export default function RoomPage() {
               <div className="aspect-square w-full" />
             )}
           </div>
-          <p className="mt-3 text-base font-semibold text-white lg:text-lg">สแกนเพื่อเพิ่มเพลงเข้าคิว</p>
+          <p className="mt-3 text-base font-semibold text-fg lg:text-lg">สแกนเพื่อเพิ่มเพลงเข้าคิว</p>
           <p className="mt-1 text-sm text-mute">
-            หรือเข้าที่ <span className="text-gold">/list</span> แล้วใส่รหัสห้อง
+            หรือเข้าที่ <span className="text-accent">/list</span> แล้วใส่รหัสห้อง
           </p>
-          <p className="mt-2 rounded-lg border border-line px-3 py-1 text-sm tracking-widest text-gold">{room.code}</p>
+          <p className="mt-2 rounded-lg border border-line px-3 py-1 text-sm tracking-widest text-accent">{room.code}</p>
           {!room.accepting_requests && (
-            <p className="mt-3 rounded-lg border border-gold/40 bg-gold/10 px-3 py-1.5 text-sm text-gold">
+            <p className="mt-3 rounded-lg border border-accent/40 bg-accent/10 px-3 py-1.5 text-sm text-accent">
               ห้องปิดรับเพลงชั่วคราว
             </p>
           )}
@@ -277,8 +278,8 @@ export default function RoomPage() {
           <div className="mb-3 flex items-center justify-between">
             <h3 className="font-semibold">คิวเพลงถัดไป</h3>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs text-mute">
-              <Users className="h-3.5 w-3.5 text-gold" />
-              ออนไลน์ <b className="text-white">{online}</b>
+              <Users className="h-3.5 w-3.5 text-accent" />
+              ออนไลน์ <b className="text-fg">{online}</b>
             </span>
           </div>
 
@@ -289,13 +290,13 @@ export default function RoomPage() {
               <ol className="space-y-2">
                 {upcoming.map((it, i) => (
                   <li key={it.id} className="flex h-14 items-center gap-3 rounded-xl border border-line bg-ink/60 px-2">
-                    <span className="w-6 shrink-0 text-center text-lg font-semibold text-gold">{i + 1}</span>
+                    <span className="w-6 shrink-0 text-center text-lg font-semibold text-accent">{i + 1}</span>
                     {it.thumbnail ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={it.thumbnail} alt="" className="h-10 w-[72px] shrink-0 rounded-md object-cover" />
                     ) : null}
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-white">{it.title}</p>
+                      <p className="truncate text-sm font-medium text-fg">{it.title}</p>
                       <p className="truncate text-xs text-mute">ขอโดย {it.requested_by}</p>
                     </div>
                   </li>
