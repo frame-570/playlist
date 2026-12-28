@@ -2,14 +2,41 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ===================== ธีม (ค่าสีเป็น "R G B" เพื่อให้ใช้ความโปร่งใสของ Tailwind ได้) ===================== */
+/* โหมดมืด (ค่าเริ่มต้น): โทนเทาอมน้ำเงินนุ่มๆ + สีเน้นมิ้นต์ */
 :root {
   color-scheme: dark;
+  --ink: 21 23 28;
+  --card: 28 31 38;
+  --line: 44 48 58;
+  --fg: 236 234 230;
+  --mute: 154 159 170;
+  --accent: 143 211 182;
+  --accent-dark: 122 196 165;
+  --on-accent: 21 40 33;
+  --shadow: 0 0 #0000;
+  --dots: 1;
+}
+
+/* โหมดสว่าง: ครีมอุ่นๆ + มิ้นต์เข้มขึ้นให้อ่านชัด */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --ink: 246 244 239;
+  --card: 255 255 255;
+  --line: 227 223 214;
+  --fg: 35 37 43;
+  --mute: 107 111 120;
+  --accent: 37 121 92;
+  --accent-dark: 30 102 77;
+  --on-accent: 255 255 255;
+  --shadow: 0 1px 2px rgb(60 50 30 / 0.05), 0 8px 24px -12px rgb(60 50 30 / 0.18);
+  --dots: 0;
 }
 
 html,
 body {
-  background: #090a0f;
-  color: #ffffff;
+  background: rgb(var(--ink));
+  color: rgb(var(--fg));
 }
 
 body {
@@ -48,35 +75,135 @@ body {
 }
 
 ::selection {
-  background: #38bdf8;
-  color: #090a0f;
+  background: rgb(var(--accent));
+  color: rgb(var(--on-accent));
 }
 
-/* scrollbar บางๆ โทนเข้ม */
+/* scrollbar บางๆ */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #1f2937 transparent;
+  scrollbar-color: rgb(var(--line)) transparent;
 }
 *::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 *::-webkit-scrollbar-thumb {
-  background: #1f2937;
+  background: rgb(var(--line));
   border-radius: 999px;
 }
 
 @layer components {
-  .btn-gold {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gold px-5 py-3 font-semibold text-ink transition hover:bg-gold-dark active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40;
+  .btn-accent {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-5 py-3 font-medium text-on-accent transition hover:bg-accent-dark active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40;
   }
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-card px-4 py-2.5 text-sm font-medium text-white transition hover:border-gold/60 hover:text-gold active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-card px-4 py-2.5 text-sm font-medium text-fg transition hover:border-accent/60 hover:text-accent active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40;
   }
-  .input-dark {
-    @apply w-full rounded-xl border border-line bg-ink px-4 py-3 text-white placeholder:text-mute/70 outline-none transition focus:border-gold focus:ring-1 focus:ring-gold/60;
+  .input-field {
+    @apply w-full rounded-xl border border-line bg-ink px-4 py-3 text-fg placeholder:text-mute/70 outline-none transition focus:border-accent focus:ring-1 focus:ring-accent/60;
   }
   .card {
     @apply rounded-2xl border border-line bg-card;
+    box-shadow: var(--shadow);
+  }
+}
+
+/* ===================== เปลี่ยนธีมแบบนุ่มนวล (ใส่คลาสนี้ชั่วคราวตอนกดสวิตช์) ===================== */
+.theme-anim,
+.theme-anim *,
+.theme-anim *::before,
+.theme-anim *::after {
+  transition-property: background-color, border-color, color, fill, stroke, box-shadow, opacity;
+  transition-duration: 0.5s;
+  transition-timing-function: ease;
+}
+
+/* ===================== สวิตช์ พระอาทิตย์ ☀ / พระจันทร์ 🌙 ===================== */
+/* มืด = พระจันทร์อยู่ขวา มีดาวบนท้องฟ้ายามค่ำ / สว่าง = พระอาทิตย์อยู่ซ้าย มีก้อนเมฆ */
+.theme-toggle {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  width: 4rem;
+  height: 2rem;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 999px;
+  border: 1px solid rgb(var(--line));
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.theme-toggle:focus-visible {
+  outline: 2px solid rgb(var(--accent));
+  outline-offset: 2px;
+}
+.tt-sky {
+  position: absolute;
+  inset: 0;
+  background: #262b38;
+  transition: background-color 0.6s ease;
+}
+:root[data-theme='light'] .tt-sky {
+  background: #cfe6f2;
+}
+.tt-star {
+  position: absolute;
+  border-radius: 999px;
+  background: #f3efe6;
+  opacity: 0.85;
+  transition: opacity 0.5s ease, transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+:root[data-theme='light'] .tt-star {
+  opacity: 0;
+  transform: translateY(0.5rem);
+}
+.tt-cloud {
+  position: absolute;
+  border-radius: 999px;
+  background: #ffffff;
+  opacity: 0;
+  transform: translateX(0.75rem);
+  transition: opacity 0.5s ease, transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+:root[data-theme='light'] .tt-cloud {
+  opacity: 0.95;
+  transform: translateX(0);
+}
+.tt-knob {
+  position: absolute;
+  top: 0.25rem;
+  left: 0.25rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  background: #ece8da;
+  box-shadow: inset -0.2rem -0.1rem 0 rgb(0 0 0 / 0.1), 0 0 0 0 rgb(255 201 77 / 0);
+  transform: translateX(2rem) rotate(360deg);
+  transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.6s ease, box-shadow 0.6s ease;
+}
+:root[data-theme='light'] .tt-knob {
+  background: #ffc94d;
+  box-shadow: inset 0 0 0 rgb(0 0 0 / 0), 0 0 0 0.25rem rgb(255 201 77 / 0.3), 0 0 0.9rem 0.3rem rgb(255 201 77 / 0.45);
+  transform: translateX(0) rotate(0deg);
+}
+.tt-crater {
+  position: absolute;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.13);
+  transition: opacity 0.4s ease;
+}
+:root[data-theme='light'] .tt-crater {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tt-knob,
+  .tt-sky,
+  .tt-star,
+  .tt-cloud,
+  .tt-crater {
+    transition-duration: 0.01s;
   }
 }
