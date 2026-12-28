@@ -1,15 +1,19 @@
 /** @type {import('tailwindcss').Config} */
+// สีทั้งหมดอ่านจากตัวแปร CSS (กำหนดใน src/app/globals.css) เพื่อสลับโหมดสว่าง/มืดได้
+const v = (name) => `rgb(var(--${name}) / <alpha-value>)`;
+
 module.exports = {
   content: ['./src/**/*.{js,jsx}'],
   theme: {
     extend: {
       colors: {
-        ink: '#090A0F',
-        card: '#12141D',
-        line: '#1F2937',
-        // ชื่อ class ยังเป็น gold เพื่อไม่ต้องแก้ทุกหน้า แต่ตอนนี้เป็นโทนฟ้าน้ำแข็ง (เย็น)
-        gold: { DEFAULT: '#38BDF8', dark: '#0EA5E9' },
-        mute: '#9CA3AF',
+        ink: v('ink'), // พื้นหลังหลัก
+        card: v('card'), // พื้นผิวการ์ด
+        line: v('line'), // เส้นขอบ
+        fg: v('fg'), // ตัวอักษรหลัก
+        mute: v('mute'), // ตัวอักษรรอง
+        accent: { DEFAULT: v('accent'), dark: v('accent-dark') }, // สีเน้น (มิ้นต์)
+        'on-accent': v('on-accent'), // ตัวอักษรบนปุ่มสีเน้น
       },
       minHeight: { page: 'calc(100vh - 2.25rem)' },
       height: { page: 'calc(100vh - 2.25rem)' },
