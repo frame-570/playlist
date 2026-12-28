@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Loader2, LogIn, Smartphone } from 'lucide-react';
-import { Logo } from '@/components';
+import { Logo, ThemeToggle } from '@/components';
 import { getLastRoom, normalizeCode, saveLastRoom, supabase } from '@/lib';
 
 export default function HomePage() {
@@ -53,6 +53,9 @@ export default function HomePage() {
 
   return (
     <main className="mx-auto flex min-h-page w-full max-w-md flex-col items-center justify-center px-5 py-10">
+      <div className="fixed right-4 top-4 z-20">
+        <ThemeToggle />
+      </div>
       <Logo size="lg" />
       <p className="mt-3 text-center text-sm text-mute">ขอเพลงขึ้นจอใหญ่ เล่นพร้อมกันแบบเรียลไทม์</p>
 
@@ -71,20 +74,20 @@ export default function HomePage() {
           autoComplete="off"
           autoCapitalize="characters"
           maxLength={20}
-          className="input-dark text-center text-lg font-medium tracking-widest"
+          className="input-field text-center text-lg font-medium tracking-widest"
         />
         {error && (
-          <p role="alert" className="rounded-lg border border-gold/40 bg-gold/10 px-3 py-2 text-sm text-gold">
+          <p role="alert" className="rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-sm text-accent">
             {error}
           </p>
         )}
-        <button type="submit" disabled={busy} className="btn-gold w-full text-lg">
+        <button type="submit" disabled={busy} className="btn-accent w-full text-lg">
           {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <LogIn className="h-5 w-5" />}
           เข้าห้อง
         </button>
       </form>
 
-      <Link href="/list" className="mt-6 inline-flex items-center gap-2 text-sm text-mute transition hover:text-gold">
+      <Link href="/list" className="mt-6 inline-flex items-center gap-2 text-sm text-mute transition hover:text-accent">
         <Smartphone className="h-4 w-4" />
         มาขอเพลงจากมือถือ?
       </Link>
