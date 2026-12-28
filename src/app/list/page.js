@@ -4,7 +4,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Check, Loader2, LogIn, Music2, RefreshCw, Search, Send, Star, Trash2, X } from 'lucide-react';
-import { Logo, ProgressBar } from '@/components';
+import { Logo, ProgressBar, ThemeToggle } from '@/components';
 import {
   cn,
   fmtTime,
@@ -40,7 +40,7 @@ export default function ListPage() {
     <Suspense
       fallback={
         <main className="flex min-h-page items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-gold" />
+          <Loader2 className="h-8 w-8 animate-spin text-accent" />
         </main>
       }
     >
@@ -86,6 +86,9 @@ function JoinView() {
 
   return (
     <main className="mx-auto flex min-h-page w-full max-w-md flex-col items-center justify-center px-5 py-10">
+      <div className="fixed right-4 top-4 z-20">
+        <ThemeToggle />
+      </div>
       <Logo size="lg" />
       <p className="mt-3 text-sm text-mute">ใส่รหัสห้องเพื่อขอเพลง</p>
       <form onSubmit={submit} className="card mt-8 w-full space-y-4 p-5">
@@ -99,14 +102,14 @@ function JoinView() {
           autoComplete="off"
           autoCapitalize="characters"
           maxLength={20}
-          className="input-dark text-center text-lg font-medium tracking-widest"
+          className="input-field text-center text-lg font-medium tracking-widest"
         />
         {error && (
-          <p role="alert" className="rounded-lg border border-gold/40 bg-gold/10 px-3 py-2 text-sm text-gold">
+          <p role="alert" className="rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-sm text-accent">
             {error}
           </p>
         )}
-        <button type="submit" disabled={busy} className="btn-gold w-full text-lg">
+        <button type="submit" disabled={busy} className="btn-accent w-full text-lg">
           {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <LogIn className="h-5 w-5" />}
           เข้าห้อง
         </button>
@@ -318,7 +321,7 @@ function RoomView({ code }) {
   if (status === 'loading') {
     return (
       <main className="flex min-h-page items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-gold" />
+        <Loader2 className="h-8 w-8 animate-spin text-accent" />
       </main>
     );
   }
@@ -330,7 +333,7 @@ function RoomView({ code }) {
         <p className="text-lg">
           {status === 'notfound' ? `ไม่พบห้อง "${code}" หรือห้องถูกปิดใช้งาน` : 'เชื่อมต่อฐานข้อมูลไม่ได้'}
         </p>
-        <Link href="/list" className="btn-gold">
+        <Link href="/list" className="btn-accent">
           เปลี่ยนรหัสห้อง
         </Link>
       </main>
@@ -345,14 +348,17 @@ function RoomView({ code }) {
       {/* หัว */}
       <header className="flex items-center justify-between">
         <Logo size="sm" href="/" />
-        <Link href="/list" className="rounded-full border border-line px-3 py-1 text-xs text-mute transition hover:text-gold">
-          ห้อง <span className="tracking-widest text-gold">{room.code}</span> · เปลี่ยน
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link href="/list" className="rounded-full border border-line px-3 py-1 text-xs text-mute transition hover:text-accent">
+            ห้อง <span className="tracking-widest text-accent">{room.code}</span> · เปลี่ยน
+          </Link>
+          <ThemeToggle />
+        </div>
       </header>
 
       {/* กำลังเล่นบนจอใหญ่ */}
       <section className="card overflow-hidden">
-        <div className="px-4 pt-3 text-xs uppercase tracking-widest text-gold">กำลังเล่นบนจอใหญ่</div>
+        <div className="px-4 pt-3 text-xs tracking-wide text-accent">กำลังเล่นบนจอใหญ่</div>
         {current ? (
           <div className="flex gap-3 p-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -362,7 +368,7 @@ function RoomView({ code }) {
               className="h-[60px] w-[106px] shrink-0 rounded-lg object-cover"
             />
             <div className="min-w-0 flex-1">
-              <p className="line-clamp-2 font-semibold leading-snug text-white">{current.title}</p>
+              <p className="line-clamp-2 font-semibold leading-snug text-fg">{current.title}</p>
               <p className="mt-0.5 text-xs text-mute">ขอโดย {current.requested_by}</p>
               <div className="mt-2 flex items-center gap-2">
                 <ProgressBar value={curTime} max={curDur} />
@@ -370,12 +376,12 @@ function RoomView({ code }) {
                   {curDur ? `${fmtTime(curTime)}/${fmtTime(curDur)}` : current.duration || ''}
                 </span>
               </div>
-              {!room.is_playing && <p className="mt-1 text-xs text-gold">หยุดชั่วคราว</p>}
+              {!room.is_playing && <p className="mt-1 text-xs text-accent">หยุดชั่วคราว</p>}
             </div>
           </div>
         ) : (
           <div className="flex items-center gap-3 p-4 text-mute">
-            <Music2 className="h-8 w-8 text-gold" />
+            <Music2 className="h-8 w-8 text-accent" />
             <p className="text-sm">ยังไม่มีเพลงเล่นอยู่ — เป็นคนแรกที่ขอเพลงเลย!</p>
           </div>
         )}
@@ -386,11 +392,11 @@ function RoomView({ code }) {
         <h2 className="font-semibold">{replacing ? 'เปลี่ยนเพลง' : 'ขอเพลง'}</h2>
 
         {replacing && (
-          <div className="flex items-start gap-2 rounded-xl border border-gold/60 bg-gold/10 px-3 py-2 text-sm">
-            <RefreshCw className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
+          <div className="flex items-start gap-2 rounded-xl border border-accent/60 bg-accent/10 px-3 py-2 text-sm">
+            <RefreshCw className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
             <span className="min-w-0 flex-1">
               <span className="text-mute">เปลี่ยนจาก: </span>
-              <span className="break-words text-white">{replacing.title}</span>
+              <span className="break-words text-fg">{replacing.title}</span>
               <span className="block text-xs text-mute">ค้นหาเพลงใหม่ด้านล่าง ตำแหน่งในคิวจะคงเดิม</span>
             </span>
             <button
@@ -398,7 +404,7 @@ function RoomView({ code }) {
                 setReplacing(null);
                 setSelected(null);
               }}
-              className="shrink-0 rounded-lg border border-line px-2 py-1 text-xs text-mute hover:text-gold"
+              className="shrink-0 rounded-lg border border-line px-2 py-1 text-xs text-mute hover:text-accent"
             >
               ยกเลิก
             </button>
@@ -406,7 +412,7 @@ function RoomView({ code }) {
         )}
 
         {closed && (
-          <p className="rounded-lg border border-gold/40 bg-gold/10 px-3 py-2 text-sm text-gold">
+          <p className="rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-sm text-accent">
             ห้องปิดรับเพลงชั่วคราว
           </p>
         )}
@@ -424,7 +430,7 @@ function RoomView({ code }) {
             }}
             placeholder="ค้นหาชื่อเพลง หรือวางลิงก์ YouTube"
             enterKeyHint="search"
-            className="input-dark pl-11 pr-10"
+            className="input-field pl-11 pr-10"
           />
           {query && (
             <button
@@ -432,7 +438,7 @@ function RoomView({ code }) {
                 setQuery('');
                 setResults([]);
               }}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-mute hover:text-white"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-mute hover:text-fg"
               aria-label="ล้างคำค้น"
             >
               <X className="h-5 w-5" />
@@ -442,10 +448,10 @@ function RoomView({ code }) {
 
         {searching && (
           <p className="flex items-center gap-2 text-sm text-mute">
-            <Loader2 className="h-4 w-4 animate-spin text-gold" /> กำลังค้นหา...
+            <Loader2 className="h-4 w-4 animate-spin text-accent" /> กำลังค้นหา...
           </p>
         )}
-        {searchError && <p className="text-sm text-gold">{searchError}</p>}
+        {searchError && <p className="text-sm text-accent">{searchError}</p>}
         {!searching && !searchError && query.trim().length >= 2 && results.length === 0 && (
           <p className="text-sm text-mute">ไม่พบผลลัพธ์</p>
         )}
@@ -460,23 +466,23 @@ function RoomView({ code }) {
                     onClick={() => setSelected(active ? null : v)}
                     className={cn(
                       'flex w-full items-center gap-3 rounded-xl border p-2 text-left transition',
-                      active ? 'border-gold bg-gold/10' : 'border-line bg-ink/60 hover:border-gold/50'
+                      active ? 'border-accent bg-accent/10' : 'border-line bg-ink/60 hover:border-accent/50'
                     )}
                   >
                     <div className="relative shrink-0">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={v.thumbnail} alt="" className="h-[54px] w-[96px] rounded-md object-cover" />
                       {v.duration && (
-                        <span className="absolute bottom-0.5 right-0.5 rounded bg-black/80 px-1 text-[10px] tabular-nums">
+                        <span className="absolute bottom-0.5 right-0.5 rounded bg-black/80 px-1 text-[10px] tabular-nums text-white">
                           {v.duration}
                         </span>
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="line-clamp-2 text-sm font-medium leading-snug text-white">{v.title}</p>
+                      <p className="line-clamp-2 text-sm font-medium leading-snug text-fg">{v.title}</p>
                       {v.channel && <p className="mt-0.5 truncate text-xs text-mute">{v.channel}</p>}
                     </div>
-                    {active && <Check className="h-5 w-5 shrink-0 text-gold" />}
+                    {active && <Check className="h-5 w-5 shrink-0 text-accent" />}
                   </button>
                 </li>
               );
@@ -485,8 +491,8 @@ function RoomView({ code }) {
         )}
 
         {selected && (
-          <div className="flex items-center gap-2 rounded-xl border border-gold/60 bg-gold/10 px-3 py-2 text-sm">
-            <Check className="h-4 w-4 shrink-0 text-gold" />
+          <div className="flex items-center gap-2 rounded-xl border border-accent/60 bg-accent/10 px-3 py-2 text-sm">
+            <Check className="h-4 w-4 shrink-0 text-accent" />
             <span className="min-w-0 flex-1 truncate">เลือกแล้ว: {selected.title}</span>
           </div>
         )}
@@ -497,14 +503,14 @@ function RoomView({ code }) {
             onChange={(e) => setName(e.target.value)}
             placeholder="ชื่อผู้ขอเพลง"
             maxLength={40}
-            className="input-dark"
+            className="input-field"
           />
         )}
 
         <button
           onClick={submit}
           disabled={!selected || submitting || closed || (!replacing && !name.trim())}
-          className="btn-gold w-full py-4 text-lg"
+          className="btn-accent w-full py-4 text-lg"
         >
           {submitting ? (
             <Loader2 className="h-5 w-5 animate-spin" />
@@ -523,22 +529,22 @@ function RoomView({ code }) {
       </section>
 
       {/* เพลงต่อไป + ลำดับของคุณ */}
-      <section className="rounded-2xl border border-gold/60 bg-card p-4">
+      <section className="rounded-2xl border border-accent/60 bg-card p-4">
         <div className="flex items-start gap-3">
-          <Star className="mt-0.5 h-5 w-5 shrink-0 fill-gold text-gold" />
+          <Star className="mt-0.5 h-5 w-5 shrink-0 fill-accent text-accent" />
           <div className="min-w-0 space-y-2">
             <p className="text-sm">
               <span className="text-mute">เพลงต่อไปคือ: </span>
-              <b className="text-white">{nextItem ? nextItem.title : 'ยังไม่มีเพลงถัดไป'}</b>
+              <b className="text-fg">{nextItem ? nextItem.title : 'ยังไม่มีเพลงถัดไป'}</b>
             </p>
             <p className="text-sm">
               <span className="text-mute">เพลงของคุณอยู่ลำดับที่: </span>
               {myPlaying ? (
-                <b className="text-gold">กำลังเล่นอยู่ตอนนี้ 🎉</b>
+                <b className="text-accent">กำลังเล่นอยู่ตอนนี้ 🎉</b>
               ) : mineIdx >= 0 ? (
-                <b className="text-lg text-gold">{mineIdx - ci}</b>
+                <b className="text-lg text-accent">{mineIdx - ci}</b>
               ) : (
-                <b className="text-white">—</b>
+                <b className="text-fg">—</b>
               )}
               {mineIdx >= 0 && !myPlaying && <span className="text-mute"> (ถัดจากเพลงที่เล่นอยู่)</span>}
             </p>
@@ -562,30 +568,30 @@ function RoomView({ code }) {
                   key={it.id}
                   className={cn(
                     'flex items-center gap-2 rounded-xl border p-2 sm:gap-3',
-                    mine ? 'border-gold/60 bg-gold/5' : 'border-line bg-ink/60'
+                    mine ? 'border-accent/60 bg-accent/5' : 'border-line bg-ink/60'
                   )}
                 >
-                  <span className="w-7 shrink-0 text-center text-lg font-semibold text-gold">{i + 1}</span>
+                  <span className="w-7 shrink-0 text-center text-lg font-semibold text-accent">{i + 1}</span>
                   {it.thumbnail ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={it.thumbnail} alt="" className="h-10 w-[72px] shrink-0 rounded-md object-cover" />
                   ) : null}
                   <div className="min-w-0 flex-1">
-                    <p className={cn('text-sm font-medium text-white', mine ? 'line-clamp-2 break-words leading-snug' : 'truncate')}>
+                    <p className={cn('text-sm font-medium text-fg', mine ? 'line-clamp-2 break-words leading-snug' : 'truncate')}>
                       {it.title}
                     </p>
                     <p className="truncate text-xs text-mute">ขอโดย {it.requested_by}</p>
                   </div>
                   {mine && (
                     <div className="flex shrink-0 items-center gap-1">
-                      <span className="mr-1 hidden rounded-full bg-gold px-2 py-0.5 text-[10px] font-semibold text-ink min-[420px]:inline">
+                      <span className="mr-1 hidden rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold text-on-accent min-[420px]:inline">
                         ของคุณ
                       </span>
                       <button
                         onClick={() => startReplace(it)}
                         className={cn(
                           'btn-ghost !p-2',
-                          replacing?.id === it.id && '!border-gold !text-gold'
+                          replacing?.id === it.id && '!border-accent !text-accent'
                         )}
                         aria-label="เปลี่ยนเพลง"
                         title="เปลี่ยนเพลง"
@@ -614,7 +620,7 @@ function RoomView({ code }) {
           role="status"
           className={cn(
             'fixed inset-x-4 bottom-5 z-50 mx-auto max-w-md rounded-xl border px-4 py-3 text-center text-sm font-medium shadow-lg',
-            toast.type === 'ok' ? 'border-gold bg-gold text-ink' : 'border-gold/60 bg-card text-gold'
+            toast.type === 'ok' ? 'border-accent bg-accent text-on-accent' : 'border-accent/60 bg-card text-accent'
           )}
         >
           {toast.text}
