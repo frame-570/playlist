@@ -18,7 +18,7 @@ import {
   SkipForward,
   Trash2,
 } from 'lucide-react';
-import { Logo } from '@/components';
+import { Logo, ThemeToggle } from '@/components';
 import { cn, normalizeCode, supabase } from '@/lib';
 
 const PW_KEY = 'playlist_admin_pw';
@@ -145,7 +145,7 @@ export default function AdminPage() {
   if (pw === null) {
     return (
       <main className="flex min-h-page items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-gold" />
+        <Loader2 className="h-8 w-8 animate-spin text-accent" />
       </main>
     );
   }
@@ -170,15 +170,18 @@ export default function AdminPage() {
       <header className="flex w-full items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <Logo size="sm" href="/" />
-          <span className="rounded-full border border-gold/50 px-2.5 py-0.5 text-xs text-gold">แอดมิน</span>
+          <span className="rounded-full border border-accent/50 px-2.5 py-0.5 text-xs text-accent">แอดมิน</span>
         </div>
-        <button onClick={logout} className="btn-ghost ml-auto shrink-0">
-          <LogOut className="h-4 w-4" /> ออกจากระบบ
-        </button>
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          <ThemeToggle />
+          <button onClick={logout} className="btn-ghost shrink-0">
+            <LogOut className="h-4 w-4" /> ออกจากระบบ
+          </button>
+        </div>
       </header>
 
       {msg && (
-        <p role="alert" className="rounded-lg border border-gold/40 bg-gold/10 px-3 py-2 text-sm text-gold">
+        <p role="alert" className="rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-sm text-accent">
           {msg}
         </p>
       )}
@@ -198,17 +201,17 @@ export default function AdminPage() {
                       onClick={() => setSelected(r.code)}
                       className={cn(
                         'flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition',
-                        selected === r.code ? 'border-gold bg-gold/10' : 'border-line bg-ink/60 hover:border-gold/50'
+                        selected === r.code ? 'border-accent bg-accent/10' : 'border-line bg-ink/60 hover:border-accent/50'
                       )}
                     >
                       <span className="min-w-0">
                         <span className="block truncate text-sm font-medium">{r.name || r.code}</span>
-                        <span className="block text-xs tracking-widest text-gold">{r.code}</span>
+                        <span className="block text-xs tracking-widest text-accent">{r.code}</span>
                       </span>
                       <span className="flex shrink-0 gap-1 text-[10px]">
                         {!r.is_active && <span className="rounded-full border border-line px-2 py-0.5 text-mute">ปิดห้อง</span>}
                         {r.is_active && !r.accepting_requests && (
-                          <span className="rounded-full border border-gold/50 px-2 py-0.5 text-gold">ปิดรับเพลง</span>
+                          <span className="rounded-full border border-accent/50 px-2 py-0.5 text-accent">ปิดรับเพลง</span>
                         )}
                       </span>
                     </button>
@@ -280,6 +283,9 @@ function LoginView({ onDone }) {
 
   return (
     <main className="mx-auto flex min-h-page w-full max-w-sm flex-col items-center justify-center px-5">
+      <div className="fixed right-4 top-4 z-20">
+        <ThemeToggle />
+      </div>
       <Logo size="lg" />
       <p className="mt-3 text-sm text-mute">ผู้ดูแลระบบ</p>
       <form onSubmit={submit} className="card mt-8 w-full space-y-4 p-5">
@@ -291,15 +297,15 @@ function LoginView({ onDone }) {
             onChange={(e) => setValue(e.target.value)}
             placeholder="รหัสผ่านแอดมิน"
             autoFocus
-            className="input-dark pl-11"
+            className="input-field pl-11"
           />
         </div>
         {error && (
-          <p role="alert" className="rounded-lg border border-gold/40 bg-gold/10 px-3 py-2 text-sm text-gold">
+          <p role="alert" className="rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-sm text-accent">
             {error}
           </p>
         )}
-        <button type="submit" disabled={busy || !value} className="btn-gold w-full">
+        <button type="submit" disabled={busy || !value} className="btn-accent w-full">
           {busy && <Loader2 className="h-4 w-4 animate-spin" />}
           เข้าสู่ระบบ
         </button>
@@ -340,14 +346,14 @@ function CreateRoom({ act, onCreated }) {
         onChange={(e) => setCode(e.target.value.toUpperCase())}
         placeholder="รหัสห้อง (เช่น PARTY)"
         maxLength={20}
-        className="input-dark tracking-widest"
+        className="input-field tracking-widest"
       />
       <input
         value={name}
         onChange={(e) => setName(e.target.value)}
         placeholder="ชื่อห้อง"
         maxLength={80}
-        className="input-dark"
+        className="input-field"
       />
       <label className="block text-sm text-mute">
         จำกัดเพลงต่อคน (0 = ไม่จำกัด)
@@ -357,10 +363,10 @@ function CreateRoom({ act, onCreated }) {
           max={50}
           value={max}
           onChange={(e) => setMax(e.target.value)}
-          className="input-dark mt-1"
+          className="input-field mt-1"
         />
       </label>
-      <button type="submit" disabled={busy || !code.trim()} className="btn-gold w-full">
+      <button type="submit" disabled={busy || !code.trim()} className="btn-accent w-full">
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
         สร้างห้อง
       </button>
@@ -386,14 +392,14 @@ function ChangePassword({ onChange }) {
   return (
     <form onSubmit={submit} className="card space-y-3 p-4">
       <h2 className="flex items-center gap-2 font-semibold">
-        <KeyRound className="h-4 w-4 text-gold" /> เปลี่ยนรหัสผ่านแอดมิน
+        <KeyRound className="h-4 w-4 text-accent" /> เปลี่ยนรหัสผ่านแอดมิน
       </h2>
       <input
         type="password"
         value={value}
         onChange={(e) => setValue(e.target.value)}
         placeholder="รหัสผ่านใหม่ (อย่างน้อย 4 ตัว)"
-        className="input-dark"
+        className="input-field"
       />
       <button type="submit" disabled={value.length < 4} className="btn-ghost w-full">
         {done ? 'เปลี่ยนรหัสผ่านแล้ว ✓' : 'บันทึกรหัสผ่านใหม่'}
@@ -426,14 +432,14 @@ function RoomControl({ room, items, act, onDeleted, history, historyError, reloa
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <h2 className="truncate text-lg font-semibold">{room.name || room.code}</h2>
-            <p className="text-sm tracking-widest text-gold">{room.code}</p>
+            <p className="text-sm tracking-widest text-accent">{room.code}</p>
           </div>
           <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
             <Link href={`/room/${encodeURIComponent(room.code)}`} target="_blank" className="btn-ghost">
               <ExternalLink className="h-4 w-4" /> เปิดจอใหญ่
             </Link>
             <button
-              className="btn-ghost !text-white hover:!border-red-400 hover:!text-red-300"
+              className="btn-ghost !text-fg hover:!border-red-400 hover:!text-red-300"
               onClick={() => confirmAct(`ลบห้อง ${room.code} และเพลงทั้งหมดในห้อง?`, 'admin_delete_room', code, onDeleted)}
             >
               <Trash2 className="h-4 w-4" /> ลบห้อง
@@ -443,7 +449,7 @@ function RoomControl({ room, items, act, onDeleted, history, historyError, reloa
 
         {/* เพลงที่กำลังเล่น + ปุ่มควบคุม */}
         <div className="rounded-xl border border-line bg-ink/60 p-3">
-          <p className="text-xs uppercase tracking-widest text-gold">
+          <p className="text-xs tracking-wide text-accent">
             กำลังเล่น ({Math.min(ci + 1, items.length)}/{items.length})
           </p>
           <p className="mt-1 line-clamp-2 break-words font-medium">{current ? current.title : 'ไม่มีเพลงที่กำลังเล่น'}</p>
@@ -452,7 +458,7 @@ function RoomControl({ room, items, act, onDeleted, history, historyError, reloa
             <button className="btn-ghost !px-2 sm:!px-4" disabled={ci <= 0} onClick={() => act('admin_step', { ...code, p_delta: -1 })}>
               <SkipBack className="h-4 w-4" /> ก่อนหน้า
             </button>
-            <button className="btn-gold !px-3 !py-2.5 sm:!px-5" onClick={() => patch({ is_playing: !room.is_playing })}>
+            <button className="btn-accent !px-3 !py-2.5 sm:!px-5" onClick={() => patch({ is_playing: !room.is_playing })}>
               {room.is_playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
               {room.is_playing ? 'หยุดชั่วคราว' : 'เล่นต่อ'}
             </button>
@@ -479,7 +485,7 @@ function RoomControl({ room, items, act, onDeleted, history, historyError, reloa
           <div className="flex min-w-0 items-end gap-2">
             <label className="min-w-0 flex-1 text-sm text-mute">
               ชื่อห้อง
-              <input value={name} onChange={(e) => setName(e.target.value)} className="input-dark mt-1 !py-2" />
+              <input value={name} onChange={(e) => setName(e.target.value)} className="input-field mt-1 !py-2" />
             </label>
             <button className="btn-ghost" onClick={() => patch({ name })}>
               บันทึก
@@ -494,7 +500,7 @@ function RoomControl({ room, items, act, onDeleted, history, historyError, reloa
                 max={50}
                 value={max}
                 onChange={(e) => setMax(e.target.value)}
-                className="input-dark mt-1 !py-2"
+                className="input-field mt-1 !py-2"
               />
             </label>
             <button className="btn-ghost" onClick={() => patch({ max_songs_per_user: parseInt(max, 10) || 0 })}>
@@ -540,7 +546,7 @@ function RoomControl({ room, items, act, onDeleted, history, historyError, reloa
 
         {(current || played.length > 0) && (
           <details className="mt-4">
-            <summary className="cursor-pointer text-sm text-mute hover:text-gold">
+            <summary className="cursor-pointer text-sm text-mute hover:text-accent">
               เล่นไปแล้ว / กำลังเล่น ({played.length + (current ? 1 : 0)})
             </summary>
             <ol className="mt-2 space-y-2">
@@ -582,17 +588,17 @@ function HistoryPanel({ history, error, onClear }) {
       <details>
         <summary className="flex cursor-pointer list-none items-center justify-between gap-2">
           <h3 className="flex items-center gap-2 font-semibold">
-            <History className="h-4 w-4 text-gold" /> ประวัติเพลงที่เปิดแล้ว
+            <History className="h-4 w-4 text-accent" /> ประวัติเพลงที่เปิดแล้ว
             <span className="text-sm font-normal text-mute">({count})</span>
           </h3>
           <span className="text-xs text-mute">แตะเพื่อดู</span>
         </summary>
 
         <div className="mt-3 space-y-2">
-          {error && <p className="rounded-lg border border-gold/40 bg-gold/10 px-3 py-2 text-sm text-gold">{error}</p>}
+          {error && <p className="rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-sm text-accent">{error}</p>}
           {history === null && !error && (
             <p className="flex items-center justify-center gap-2 py-4 text-sm text-mute">
-              <Loader2 className="h-4 w-4 animate-spin text-gold" /> กำลังโหลด...
+              <Loader2 className="h-4 w-4 animate-spin text-accent" /> กำลังโหลด...
             </p>
           )}
           {history && history.length === 0 && !error && (
@@ -642,11 +648,11 @@ function QueueRow({ n, item, onUp, onDown, onRemove, canUp, canDown, dim, playin
     <li
       className={cn(
         'flex items-center gap-2 rounded-xl border p-2 sm:gap-3',
-        playing ? 'border-gold/60 bg-gold/5' : 'border-line bg-ink/60',
+        playing ? 'border-accent/60 bg-accent/5' : 'border-line bg-ink/60',
         dim && 'opacity-60'
       )}
     >
-      <span className="w-6 shrink-0 text-center font-semibold text-gold sm:w-7">{n}</span>
+      <span className="w-6 shrink-0 text-center font-semibold text-accent sm:w-7">{n}</span>
       {item.thumbnail ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={item.thumbnail} alt="" className="hidden h-10 w-[72px] shrink-0 rounded-md object-cover min-[430px]:block" />
@@ -685,13 +691,13 @@ function Toggle({ label, desc, checked, onChange }) {
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className="flex items-center justify-between gap-3 rounded-xl border border-line bg-ink/60 px-3 py-2.5 text-left transition hover:border-gold/50"
+      className="flex items-center justify-between gap-3 rounded-xl border border-line bg-ink/60 px-3 py-2.5 text-left transition hover:border-accent/50"
     >
       <span>
         <span className="block text-sm font-medium">{label}</span>
         <span className="block text-xs text-mute">{desc}</span>
       </span>
-      <span className={cn('relative h-6 w-11 shrink-0 rounded-full transition', checked ? 'bg-gold' : 'bg-line')}>
+      <span className={cn('relative h-6 w-11 shrink-0 rounded-full transition', checked ? 'bg-accent' : 'bg-line')}>
         <span
           className={cn(
             'absolute top-0.5 h-5 w-5 rounded-full transition-all',
