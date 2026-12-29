@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { QRCodeSVG } from 'qrcode.react';
-import { Loader2, Maximize, Music2, Pause, Play, SkipForward, Users } from 'lucide-react';
+import { Expand, Loader2, Maximize, Music2, Pause, Play, Shrink, SkipForward, Users } from 'lucide-react';
 import { Logo, ProgressBar, ThemeToggle, YouTubePlayer } from '@/components';
 import { fmtTime, normalizeCode, supabase, useRoom } from '@/lib';
 
@@ -132,6 +132,53 @@ export default function RoomPage() {
     } catch {}
   }
 
+  // ---------- วิดีโอเต็มจอ (เฉพาะกรอบวิดีโอ ไม่มี QR/คิว) ----------
+  const boxRef = useRef(null);
+  const uiTimer = useRef(null);
+  const [vfs, setVfs] = useState(false); // กำลังดูวิดีโอเต็มจอ
+  const [uiOn, setUiOn] = useState(true); // แสดงชื่อเพลง/ปุ่มบนวิดีโอ (ซ่อนเองเมื่อไม่ขยับ)
+
+  useEffect(() => {
+    const onChange = () => {
+      const el = document.fullscreenElement || document.webkitFullscreenElement;
+      setVfs(Boolean(el) && el === boxRef.current);
+    };
+    document.addEventListener('fullscreenchange', onChange);
+    document.addEventListener('webkitfullscreenchange', onChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', onChange);
+      document.removeEventListener('webkitfullscreenchange', onChange);
+    };
+  }, []);
+
+  function pokeUi() {
+    setUiOn(true);
+    clearTimeout(uiTimer.current);
+    uiTimer.current = setTimeout(() => setUiOn(false), 3000);
+  }
+
+  useEffect(() => {
+    if (vfs) pokeUi();
+    else {
+      clearTimeout(uiTimer.current);
+      setUiOn(true);
+    }
+    return () => clearTimeout(uiTimer.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vfs]);
+
+  function videoFullscreen() {
+    const el = boxRef.current;
+    if (!el) return;
+    try {
+      if ((document.fullscreenElement || document.webkitFullscreenElement) === el) {
+        (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      } else {
+        (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+      }
+    } catch {}
+  }
+
 
   if (status === 'loading') {
     return (
@@ -180,13 +227,13 @@ export default function RoomPage() {
               <SkipForward className="h-4 w-4" />
               <span className="hidden sm:inline">เพลงถัดไป</span>
             </button>
-            <button onClick={fullscreen} className="btn-ghost !px-3 !py-2" aria-label="เต็มจอ" title="เต็มจอ">
+            <button onClick={fullscreen} className="btn-ghost !px-3 !py-2" aria-label="เต็มหน้าจอ (ทั้งหน้า)" title="เต็มหน้าจอ (ทั้งหน้า)">
               <Maximize className="h-4 w-4" />
             </button>
           </div>
         </header>
 
-        <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-line bg-black">
+        <div ref={boxRef} className="video-box relative aspect-video w-full overflow-hidden rounded-2xl border border-line bg-black">
           <YouTubePlayer
             ref={playerRef}
             videoId={current?.youtube_id || null}
@@ -228,6 +275,70 @@ export default function RoomPage() {
               <span className="text-lg font-medium text-fg">แตะเพื่อเริ่มเล่น</span>
               <span className="text-xs text-mute">(เบราว์เซอร์ต้องการให้แตะ 1 ครั้งก่อนเล่นอัตโนมัติ)</span>
             </button>
+          )}
+
+          {/* ปุ่มเปิดวิดีโอเต็มจอ */}
+          {!vfs && current && (
+            <button
+              onClick={videoFullscreen}
+              className="absolute right-2 top-2 z-20 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-xs text-white backdrop-blur transition hover:bg-black/75"
+              aria-label="ดูวิดีโอเต็มจอ"
+              title="ดูวิดีโอเต็มจอ"
+            >
+              <Expand className="h-4 w-4" />
+              <span className="hidden sm:inline">วิดีโอเต็มจอ</span>
+            </button>
+          )}
+
+          {/* โหมดวิดีโอเต็มจอ: ชั้นรับการขยับเมาส์/แตะ + แถบข้อมูลที่ซ่อนเองเมื่อไม่ขยับ */}
+          {vfs && !(current && isPlaying && needTap) && (
+            <div
+              className={`absolute inset-0 z-10 ${uiOn ? '' : 'cursor-none'}`}
+              onMouseMove={pokeUi}
+              onTouchStart={pokeUi}
+              onClick={pokeUi}
+            >
+              <div className={`transition-opacity duration-300 ${uiOn ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
+                <div className="absolute right-3 top-3 flex items-center gap-2 sm:right-5 sm:top-5">
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      skipNext();
+                    }}
+                    disabled={!current || skipping}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-2 text-sm text-white backdrop-blur transition hover:bg-black/75 disabled:opacity-40"
+                    aria-label="เพลงถัดไป"
+                  >
+                    <SkipForward className="h-4 w-4" />
+                    <span className="hidden sm:inline">เพลงถัดไป</span>
+                  </button>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      videoFullscreen();
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-2 text-sm text-white backdrop-blur transition hover:bg-black/75"
+                    aria-label="ออกจากเต็มจอ"
+                  >
+                    <Shrink className="h-4 w-4" />
+                    <span className="hidden sm:inline">ออกจากเต็มจอ</span>
+                  </button>
+                </div>
+
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-4 pb-4 pt-16 text-white sm:px-8 sm:pb-6">
+                  <p className="line-clamp-1 text-lg font-semibold sm:text-2xl">{current ? current.title : 'ยังไม่มีเพลงในคิว'}</p>
+                  <div className="mt-1 flex items-center justify-between gap-3 text-xs text-white/75 sm:text-sm">
+                    <span className="truncate">{current ? `ขอโดย ${current.requested_by}` : ''}</span>
+                    {current && (
+                      <span className="shrink-0 tabular-nums">
+                        {fmtTime(prog.time)} / {fmtTime(prog.duration)}
+                      </span>
+                    )}
+                  </div>
+                  <ProgressBar value={prog.time} max={prog.duration} className="mt-2" />
+                </div>
+              </div>
+            </div>
           )}
         </div>
 
